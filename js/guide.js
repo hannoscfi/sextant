@@ -77,7 +77,7 @@ export class Guide {
 
     this.#describe(steps, sighting.date, place);
     ui.calculationTitle.textContent = result
-      ? "Your last sighting"
+      ? "Your last measurement"
       : "Example: Karlsruhe, 15 February, noon";
     ui.guide.showModal();
     ui.guide.scrollTop = 0;
@@ -103,7 +103,13 @@ export class Guide {
     const ui = this.#ui;
     const height = formatDegrees(steps.height);
     const distance = formatDegrees(steps.distance);
-    const time = date.toISOString().slice(11, 16);
+    const time = date.toLocaleString("en-GB", {
+      day: "numeric",
+      month: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
     ui.stepDistance.textContent =
       `90° − ${height} = ${distance} ≈ ${formatDistance(steps.kilometers)}`;
     ui.stepCentre.textContent = `${time} UTC → ${formatPlace(steps.subsolar)}`;
@@ -123,6 +129,7 @@ export class Guide {
     const height = Number(ui.heightSlider.value);
     const distance = 90 - height;
     ui.heightValue.textContent = `${height}°`;
+    ui.heightSlider.ariaValueText = ui.heightValue.textContent;
     ui.distanceText.textContent = formatDistance(distance * KM_PER_DEGREE);
     this.#drawSideView(height);
 
@@ -134,7 +141,9 @@ export class Guide {
       this.#subsolar.latitude,
       this.#subsolar.longitude,
     );
-    ui.directionValue.textContent = formatDirection(direction);
+    ui.directionValue.textContent = `Sun: ${formatDirection(direction)}`;
+    // Without this, screen readers would read the bearing of the slider.
+    ui.circleSlider.ariaValueText = ui.directionValue.textContent;
     this.#globe?.showGlobe(this.#subsolar);
     this.#globe?.setContent({
       sun: this.#subsolar,

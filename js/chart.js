@@ -10,8 +10,13 @@ import {
   getUncertainty,
   getUncertaintyArea,
 } from "./fix.js";
-import { formatDistance, formatPlace } from "./format.js";
-import { getDistance } from "./geo.js";
+import {
+  formatDegrees,
+  formatDirection,
+  formatDistance,
+  formatPlace,
+} from "./format.js";
+import { getBearing, getDistance } from "./geo.js";
 import { GlobeMap } from "./map.js";
 import { getSubsolarPoint } from "./solar.js";
 import { findNearestCity, loadWorld } from "./world.js";
@@ -28,8 +33,14 @@ const MEASUREMENT_ERRORS = { altitude: 0.5, compass: 3 };
 /** Names of the pins on the map. */
 const PIN_LABELS = { fix: "Calculated", gps: "Real (GPS)" };
 
+/** Reasons why the browser did not deliver a location, by error code. */
+const LOCATION_ERRORS = {
+  1: "Location is blocked. Allow it for this website in the settings.",
+  3: "No GPS signal yet. Please try again.",
+};
+
 /** How long the whole globe is shown before flying to the position. */
-const OVERVIEW_MS = 1400;
+const OVERVIEW_MS = 2200;
 
 export class Chart {
   #ui;
@@ -51,7 +62,11 @@ export class Chart {
     this.#device = device;
     ui.zoomIn.addEventListener("click", () => this.#map.zoomIn());
     ui.zoomOut.addEventListener("click", () => this.#map.zoomOut());
-    ui.fitView.addEventListener("click", () => this.#fitView());
+    ui.fitView.addEventListener("click", () => {
+      this.#fitView();
+      // The button disappears and would lose the focus.
+      ui.map.focus({ preventScroll: true });
+    });
     ui.reveal.addEventListener("click", () => this.#reveal());
     ui.otherPlace.addEventListener("click", () => this.#switchPlace());
   }
@@ -69,13 +84,11 @@ export class Chart {
       const world = await loadWorld();
       this.#cities = world.cities;
       this.#map.setWorld(world);
-      this.#ui.mapNotice.hidden = true;
+      this.notify("");
       this.#update();
     } catch {
       // The globe still works, it only lacks land and cities.
-      this.#ui.mapNotice.textContent =
-        "The map could not be loaded. Check your connection.";
-      this.#ui.mapNotice.hidden = false;
+      this.notify("The map could not be loaded. Check your connection.");
     }
   }
 
@@ -89,23 +102,40 @@ export class Chart {
     this.#sighting = reading;
     this.#places = reading.compass === null ? [] : findPlaces(reading);
     this.#gps = null;
-    this.#ui.chart.hidden = false;
+    this.show();
     this.#ui.fitView.hidden = true;
+    this.notify("");
     this.preload();
     this.#update();
 
     const sun = getSubsolarPoint(reading.date);
     this.#map.showGlobe(this.#places[0] ?? sun);
     setTimeout(() => {
-      if (session === this.#session && this.#places.length > 0) {
+      // Whoever has moved the globe in the meantime keeps control of it.
+      const isUntouched = this.#ui.fitView.hidden;
+      if (session === this.#session && isUntouched && this.#places.length > 0) {
         this.#fitView();
       }
     }, OVERVIEW_MS);
   }
 
-  close() {
-    this.#session += 1;
+  get hasSighting() {
+    return this.#sighting !== null;
+  }
+
+  /** Shows the screen again, with the result it had before. */
+  show() {
+    this.#ui.chart.hidden = false;
+    this.#ui.chartTitle.focus({ preventScroll: true });
+  }
+
+  hide() {
     this.#ui.chart.hidden = true;
+  }
+
+  /** Shows a message at the edge of the map, an empty text removes it. */
+  notify(message) {
+    this.#ui.mapNotice.textContent = message;
   }
 
   /** Last calculated position and its sighting, null if there is none. */
@@ -145,21 +175,24 @@ export class Chart {
   }
 
   async #reveal() {
-    const { reveal, chartHint } = this.#ui;
+    const { reveal, chartTitle } = this.#ui;
     const session = this.#session;
     reveal.disabled = true;
-    chartHint.textContent = "Requesting your real location …";
+    this.notify("Requesting your real location …");
     try {
       const gps = await this.#device.locate();
       if (session !== this.#session) {
         return;
       }
       this.#gps = gps;
+      this.notify("");
       this.#update();
       this.#fitView();
-    } catch {
-      chartHint.textContent =
-        "Location not available. Allow location access and try again.";
+      chartTitle.focus({ preventScroll: true });
+    } catch (error) {
+      this.notify(
+        LOCATION_ERRORS[error.code] ?? "Your location is not available.",
+      );
     } finally {
       reveal.disabled = false;
     }
@@ -189,6 +222,7 @@ export class Chart {
     ui.chartHint.textContent = hint;
     ui.legendArea.hidden = !place;
     ui.reveal.hidden = this.#gps !== null;
+    ui.revealNote.hidden = this.#gps !== null;
     ui.otherPlace.hidden = this.#places.length < 2 || this.#gps !== null;
   }
 
@@ -196,42 +230,63 @@ export class Chart {
     return getUncertainty(this.#sighting, place, MEASUREMENT_ERRORS);
   }
 
+  /** Texts as label, title and hint. Line breaks in the hint are shown. */
   #describePosition(place) {
     if (!place) {
       return [
         "No exact position",
-        "Somewhere on this line",
+        "On this circle",
         this.#sighting.compass === null
-          ? "Without a compass, the sun only reveals the line."
+          ? "Without a compass, the sun only gives the circle."
           : "Height and direction of the sun do not match. Please aim again.",
       ];
     }
+    const count = this.#places.length;
     const city = findNearestCity(this.#cities, place);
-    const margin = formatDistance(this.#getUncertainty(place));
+    const position = formatPlace(place);
+    const margin = `±\u00a0${formatDistance(this.#getUncertainty(place))}`;
+    const details = [city?.country, city && position, margin];
     return [
-      "Your calculated position",
-      formatPlace(place),
-      (city ? `Near ${city.name}, ${city.country}. ` : "") +
-        `Margin of error: ${margin}.`,
+      count > 1
+        ? `One of ${count} matching places`
+        : "Your calculated position",
+      city ? `Near ${city.name}` : position,
+      `${details.filter(Boolean).join(" · ")}\n${this.#describeSun(place)}`,
     ];
+  }
+
+  /** The measured values, so the result does not appear out of thin air. */
+  #describeSun({ latitude, longitude }) {
+    const sun = getSubsolarPoint(this.#sighting.date);
+    const direction = getBearing(
+      latitude,
+      longitude,
+      sun.latitude,
+      sun.longitude,
+    );
+    const height = formatDegrees(this.#sighting.altitude);
+    return `Sun ${height} high, direction ${formatDirection(direction)}`;
   }
 
   #describeComparison(place) {
     if (!place) {
       const distance = getDistanceToCircle(this.#sighting, this.#gps);
       return [
-        "Calculated line and real position",
-        `${formatDistance(distance)} off the line`,
-        "That is how far you are from the calculated line.",
+        "Calculated circle and real position",
+        `${formatDistance(distance)} off the circle`,
+        "That is how far you are from the calculated circle.",
       ];
     }
     const distance = getDistance(place, this.#gps);
+    const city = findNearestCity(this.#cities, this.#gps);
+    const verdict =
+      distance <= this.#getUncertainty(place)
+        ? "As close as expected without GPS."
+        : "Farther than expected. Magnets or metal nearby?";
     return [
       "Calculated and real position",
       `${formatDistance(distance)} apart`,
-      distance <= this.#getUncertainty(place)
-        ? "Within the margin of error, using nothing but the sun."
-        : "Farther than expected. Magnets or metal nearby?",
+      (city ? `You are near ${city.name}.\n` : "") + verdict,
     ];
   }
 }

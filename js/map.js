@@ -22,7 +22,12 @@ const FLIGHT_MS = 1800;
 const ZOOM_MS = 250;
 /** Closer than this radius in degrees there are hardly any cities in view. */
 const MIN_RADIUS = 1.2;
-const GRID_STEP = 10;
+/** The grid gets finer: steps in degrees and the zoom they start at. */
+const GRID_STEPS = [
+  { step: 2, zoom: 14 },
+  { step: 5, zoom: 5 },
+  { step: 10, zoom: 0 },
+];
 /** On a small globe, islands below this radius (radians) are skipped. */
 const SMALL_ISLAND = 0.004;
 /** Pixels that an arrow key moves the map. */
@@ -37,7 +42,9 @@ const LABEL = {
   gap: 5,
 };
 /** The uncertainty area is drawn in layers, which makes it fade outwards. */
-const AREA_LAYERS = [1, 0.8, 0.6, 0.4, 0.2];
+const AREA_LAYERS = Array.from({ length: 12 }, (_, index) => 1 - index / 12);
+/** The glow around the globe reaches this far, in globe radii. */
+const GLOW = 1.08;
 
 /** Boxes are given as left, top, right, bottom. */
 const isOverlapping = (a, b) =>
@@ -58,14 +65,14 @@ const toPoints = (places) =>
   places.map(({ latitude, longitude }) => toVector(latitude, longitude));
 
 /** Meridians and parallels. */
-function createGrid() {
+function createGrid(step) {
   const lines = [];
-  const range = (from, to, step) =>
-    Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
-  for (const longitude of range(-180, 170, GRID_STEP)) {
+  const range = (from, to, gap) =>
+    Array.from({ length: (to - from) / gap + 1 }, (_, i) => from + i * gap);
+  for (const longitude of range(-180, 180 - step, step)) {
     lines.push(range(-80, 80, 2).map((lat) => toVector(lat, longitude)));
   }
-  for (const latitude of range(-80, 80, GRID_STEP)) {
+  for (const latitude of range(-80, 80, step)) {
     lines.push(range(-180, 180, 2).map((lon) => toVector(latitude, lon)));
   }
   return lines;
@@ -78,7 +85,8 @@ export class GlobeMap {
   #width = 0;
   #height = 0;
   #view = { latitude: 30, longitude: 10, zoom: ZOOM.globe };
-  #grid = createGrid();
+  /** Grids by step, created when they are needed for the first time. */
+  #grids = new Map();
   #world = { land: [], borders: [], cities: [] };
   #content = null;
   #pointers = new Map();
@@ -109,6 +117,9 @@ export class GlobeMap {
       "sea",
       "sea-deep",
       "grid",
+      "grid-land",
+      "rim",
+      "glow",
       "land",
       "coast",
       "border",
@@ -118,7 +129,6 @@ export class GlobeMap {
       "line",
       "line-edge",
       "area",
-      "area-edge",
       "fix",
       "gps",
       "sun",
@@ -256,7 +266,6 @@ export class GlobeMap {
     canvas.addEventListener("pointerdown", (event) => {
       canvas.setPointerCapture(event.pointerId);
       this.#pointers.set(event.pointerId, [event.clientX, event.clientY]);
-      this.#flight += 1;
     });
     canvas.addEventListener("pointermove", (event) => this.#drag(event));
     for (const type of ["pointerup", "pointercancel"]) {
@@ -268,7 +277,6 @@ export class GlobeMap {
       "wheel",
       (event) => {
         event.preventDefault();
-        this.#flight += 1;
         this.#zoomBy(Math.exp(-event.deltaY * 0.002));
       },
       { passive: false },
@@ -284,7 +292,6 @@ export class GlobeMap {
       };
       if (actions[event.key]) {
         event.preventDefault();
-        this.#flight += 1;
         actions[event.key]();
       }
     });
@@ -313,15 +320,21 @@ export class GlobeMap {
     );
   }
 
-  #zoomBy(factor) {
+  /** Moving the map ends a flight. A tap alone does not interrupt it. */
+  #takeOver() {
+    this.#flight += 1;
     this.#onMove();
+  }
+
+  #zoomBy(factor) {
+    this.#takeOver();
     this.#view.zoom = this.#limitZoom(this.#view.zoom * factor);
     this.#planDrawing();
   }
 
   /** Turns the globe so that the point in the centre moves by some pixels. */
   #moveBy(x, y) {
-    this.#onMove();
+    this.#takeOver();
     const view = this.#view;
     const degrees = 1 / (this.#radius * DEG);
     // Towards the poles the meridians get closer, up to a sensible limit.
@@ -358,10 +371,15 @@ export class GlobeMap {
     context.lineJoin = "round";
 
     this.#drawSea();
-    for (const line of this.#grid) {
-      this.#drawLine(projectAll(line), colors.grid, 1);
+    const grid = this.#getGrid().map(projectAll);
+    for (const line of grid) {
+      this.#drawLine(line, colors.grid, 1);
     }
     this.#drawLand(projectAll);
+    // On land the bright lines are invisible, so a dark grid lies on top.
+    for (const line of grid) {
+      this.#drawLine(line, colors["grid-land"], 1);
+    }
     if (this.#content) {
       const { sun, night, circle, fix, area, gps, labels } = this.#content;
       this.#fillAreas([projectAll(night)], colors.night);
@@ -369,7 +387,6 @@ export class GlobeMap {
         for (const layer of area) {
           this.#fillAreas([projectAll(layer)], colors.area);
         }
-        this.#drawLine(projectAll(area[0]), colors["area-edge"], 1);
       }
       // Dark below bright, so the line stands out on land and on the sea.
       const line = projectAll(circle);
@@ -388,7 +405,9 @@ export class GlobeMap {
         ...pinLabels.map(({ box }) => box),
       ]);
       if (fix && gps) {
-        this.#drawLine([project(fix), project(gps)], colors.gps, 2, [3, 4]);
+        const distance = [project(fix), project(gps)];
+        this.#drawLine(distance, colors.halo, 5);
+        this.#drawLine(distance, colors.gps, 3, [6, 5]);
       }
       this.#drawSun(project(sun));
       for (const { point, color } of pins) {
@@ -401,9 +420,33 @@ export class GlobeMap {
     context.restore();
   }
 
+  #getGrid() {
+    const { step } = GRID_STEPS.find(({ zoom }) => this.#view.zoom >= zoom);
+    if (!this.#grids.has(step)) {
+      this.#grids.set(step, createGrid(step));
+    }
+    return this.#grids.get(step);
+  }
+
   #drawSea() {
     const context = this.#context;
     const radius = this.#radius;
+    // A thin atmosphere separates the dark sea from the dark background.
+    const glow = context.createRadialGradient(
+      0,
+      0,
+      radius,
+      0,
+      0,
+      radius * GLOW,
+    );
+    glow.addColorStop(0, this.#colors.glow);
+    glow.addColorStop(1, "transparent");
+    context.beginPath();
+    context.arc(0, 0, radius * GLOW, 0, 2 * Math.PI);
+    context.fillStyle = glow;
+    context.fill();
+
     // The light comes from the upper left, which makes the disc a sphere.
     const sea = context.createRadialGradient(
       -radius * 0.35,
@@ -419,6 +462,9 @@ export class GlobeMap {
     context.arc(0, 0, radius, 0, 2 * Math.PI);
     context.fillStyle = sea;
     context.fill();
+    context.strokeStyle = this.#colors.rim;
+    context.lineWidth = 1.5;
+    context.stroke();
   }
 
   /** Whether any part of a path can be on screen. */
@@ -542,7 +588,7 @@ export class GlobeMap {
     const radius = this.#radius;
     const maxRank = Math.log2(this.#view.zoom) * 1.8 - 1;
     const taken = [...markerBoxes, ...this.#getCoveredBoxes()];
-    context.font = "12px system-ui, sans-serif";
+    context.font = "13px Georgia, serif";
     context.textBaseline = "middle";
     context.lineWidth = 3;
 
@@ -590,20 +636,27 @@ export class GlobeMap {
 
   #drawSun(point) {
     this.#drawMarker(point, (context) => {
-      context.strokeStyle = this.#colors.sun;
-      context.fillStyle = this.#colors.sun;
-      context.lineWidth = 2;
-      context.beginPath();
+      const disc = new Path2D();
+      disc.arc(0, 0, 7, 0, 2 * Math.PI);
+      const rays = new Path2D();
       for (let i = 0; i < 8; i += 1) {
         const angle = (i * Math.PI) / 4;
         const [x, y] = [Math.cos(angle), Math.sin(angle)];
-        context.moveTo(x * 11, y * 11);
-        context.lineTo(x * 16, y * 16);
+        rays.moveTo(x * 11, y * 11);
+        rays.lineTo(x * 16, y * 16);
       }
-      context.stroke();
-      context.beginPath();
-      context.arc(0, 0, 7, 0, 2 * Math.PI);
-      context.fill();
+      // Dark below bright, as with the circle, to stand out on land.
+      context.lineCap = "round";
+      context.strokeStyle = this.#colors["line-edge"];
+      context.lineWidth = 5;
+      context.stroke(rays);
+      context.lineWidth = 3;
+      context.stroke(disc);
+      context.strokeStyle = this.#colors.sun;
+      context.fillStyle = this.#colors.sun;
+      context.lineWidth = 2;
+      context.stroke(rays);
+      context.fill(disc);
     });
   }
 

@@ -13,6 +13,9 @@
   --map-sea: #24506f;
   --map-sea-deep: #10283d;
   --map-grid: rgb(243 234 215 / 12%);
+  --map-grid-land: rgb(109 85 40 / 22%);
+  --map-rim: rgb(224 177 90 / 60%);
+  --map-glow: rgb(74 130 170 / 35%);
   --map-land: #d8c395;
   --map-coast: #6d5528;
   --map-border: rgb(109 85 40 / 55%);
@@ -22,8 +25,9 @@
   --map-line: #ffd34d;
   --map-line-edge: #3d2a05;
   /* Painted several times on top of each other, so it gets darker inside. */
-  --map-area: rgb(176 42 28 / 10%);
-  --map-area-edge: rgb(156 31 20 / 45%);
+  --map-area: rgb(176 42 28 / 4.5%);
+  /* The same colours as one, for the legend. */
+  --map-area-mixed: #c88463;
   --map-fix: #b02a1c;
   --map-gps: #1b5fb8;
   --map-sun: #ffd34d;
@@ -70,7 +74,10 @@ h4 {
 
 /* Shared elements */
 
+/* Also used for links, which would neither be centred nor without a line. */
 .button {
+  display: grid;
+  place-content: center;
   width: 100%;
   min-height: 3.75rem;
   padding: 0.75rem var(--space);
@@ -81,6 +88,7 @@ h4 {
   font: inherit;
   font-size: 1.125rem;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -128,9 +136,17 @@ h4 {
   touch-action: manipulation;
 }
 
+/* The dark ring around the light one makes it visible on the light land. */
 .tool:focus-visible {
   outline: 3px solid var(--color-text);
   outline-offset: 2px;
+  box-shadow: 0 0 0 8px var(--color-background);
+}
+
+/* These only receive the focus from the app, so that screen readers continue
+   at the right place. Nobody can operate them. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 .tool svg {
@@ -159,6 +175,11 @@ h4 {
 
 .hint {
   color: var(--color-muted);
+}
+
+.is-error {
+  color: var(--color-accent-light);
+  font-weight: 600;
 }
 
 .steps {
@@ -207,6 +228,10 @@ h4 {
 
 .intro__title {
   font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.intro .hint {
   text-wrap: balance;
 }
 
@@ -264,13 +289,15 @@ h4 {
   inset: 0;
   display: flex;
   flex-direction: column;
+  /* Only needed with very large text. */
+  overflow-y: auto;
   background: var(--color-background);
 }
 
 .view {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-height: 14rem;
   overflow: hidden;
   background: var(--color-surface);
 }
@@ -284,10 +311,16 @@ h4 {
   transform: scale(2);
 }
 
-.view__badge {
+.view__top {
   position: absolute;
-  top: max(1rem, env(safe-area-inset-top));
-  left: 1rem;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: max(0.75rem, env(safe-area-inset-left));
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.view__top .badge {
   background: var(--color-background);
 }
 
@@ -299,6 +332,12 @@ h4 {
   padding: 0.5rem 1.25rem;
   background: var(--color-background);
   text-align: center;
+}
+
+/* It stays in the page while empty, otherwise screen readers would miss the
+   next message. */
+.view__notice:empty {
+  padding: 0;
 }
 
 .view__scale {
@@ -315,6 +354,11 @@ h4 {
     transparent
   );
   mask-image: linear-gradient(transparent, black 15%, black 85%, transparent);
+}
+
+/* The height means nothing yet while the phone lies flat. */
+.is-levelling ~ .view__scale {
+  opacity: 0.35;
 }
 
 /* Crosshair */
@@ -389,6 +433,7 @@ h4 {
 
 .controls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   justify-items: center;
   padding: 0.75rem 1.25rem max(1rem, env(safe-area-inset-bottom));
@@ -411,14 +456,30 @@ h4 {
 
 .controls__buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-/* Next to the main action the others stay small, alone they fill the row. */
-.controls__buttons .button--quiet:not(:only-child) {
-  flex: 1 0 auto;
+/* Buttons share a row as long as their texts fit. */
+.controls__buttons .button {
+  flex: 1 1 auto;
   width: auto;
-  white-space: nowrap;
+}
+
+/* With three buttons, the main action gets its own row. */
+.controls__buttons:has(#otherPlace:not([hidden])) .button:first-child {
+  flex-basis: 100%;
+}
+
+.controls__note {
+  font-size: 0.875rem;
+}
+
+/* Read at arm's length in bright light, so it is large. */
+.instruction {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  line-height: 1.25;
 }
 
 .result {
@@ -440,6 +501,10 @@ h4 {
   font-size: 2rem;
   font-variant-numeric: tabular-nums lining-nums;
   line-height: 1.15;
+}
+
+.result__details {
+  white-space: pre-line;
 }
 
 /* All measurements */
@@ -496,8 +561,16 @@ h4 {
     flex-direction: row;
   }
 
+  .intro .steps {
+    padding-right: 3rem;
+  }
+
   .screen {
     flex-direction: row-reverse;
+  }
+
+  .view {
+    min-height: 0;
   }
 
   .view__scale {
@@ -511,13 +584,53 @@ h4 {
     border-top: 0;
     border-right: 3px solid var(--color-accent);
   }
+
+  /* The narrow column still has room for two buttons side by side. */
+  .controls__buttons {
+    gap: 0.5rem;
+  }
+
+  .controls .button {
+    min-height: 3rem;
+    padding: 0.5rem;
+  }
 }
 
-/* Tablet and laptop: same layout with a larger crosshair. */
+/* Small phone: the start button should be visible without scrolling. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .intro {
+    gap: 0.75rem;
+    padding-block: 0.75rem;
+  }
+
+  .intro__emblem {
+    width: 5.5rem;
+  }
+
+  .intro h1 {
+    font-size: 2.25rem;
+  }
+}
+
+/* Tablet and laptop: larger crosshair. */
 @media (min-width: 600px) and (min-height: 501px) {
   .crosshair {
     width: 14rem;
     height: 14rem;
+  }
+}
+
+/* Laptop: the controls move to the side and leave the height to the globe. */
+@media (min-width: 840px) and (min-height: 501px) {
+  .screen {
+    flex-direction: row-reverse;
+  }
+
+  .controls {
+    align-content: center;
+    width: 24rem;
+    border-top: 0;
+    border-right: 3px solid var(--color-accent);
   }
 }
 

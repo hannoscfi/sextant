@@ -9,7 +9,7 @@ field test on an iPhone 16 (see below) was 12 to 310 km off, with a median of 10
 | Address | Content |
 |---|---|
 | `index.html` | the app |
-| `index.html?demo` | the app with a simulated phone, for laptops and at night |
+| `index.html?demo` | the app with a simulated phone, for laptops and at night. `?demo=start` begins at once. |
 | `index.html?test` | accuracy test on a real phone |
 
 What the finished app should do is described in the [requirements specification](docs/REQUIREMENTS.md).
@@ -37,6 +37,7 @@ sighting, and a short history of the sextant.
 | Geolocation | Real location for comparison |
 | `<dialog>`, SVG, MathML | Guide with interactive drawings and formula |
 | Pointer Events | Turning and zooming the globe with one or two fingers |
+| History API | The back button leads to the previous screen instead of leaving the page |
 
 All data stays in the browser. There is no server and there are no external libraries.
 
@@ -80,6 +81,26 @@ Data and tests:
 The test compares every sighting with the calculated position of the sun. The compass is read both flat and while
 aiming, so the two procedures can be compared. Direction errors include the magnetic declination (about 4° in
 Karlsruhe).
+
+## When something goes wrong
+
+| Situation | What the app does |
+|---|---|
+| No motion sensors, access denied | Says so on the start screen and makes the demo the main button |
+| No camera | Keeps working, but warns not to aim by eye |
+| No compass | Announces before the measurement that the result will be a circle, not a point |
+| Phone not flat | The bubble leaves the ring of the spirit level, after six seconds a hint appears |
+| Shaky, sun too low or too high | Gives the reason. The compass reading stays valid for one minute, so only aiming is repeated. |
+| Several matching places | Says how many there are and lets the user switch between them |
+| No map, no location | Gives the reason at the edge of the map, the result stays visible |
+
+## Design review
+
+On 16 Dec 2026 the interface was reviewed with seven AI agents: four as designers (visual design, flow, accessibility,
+wording) and three playing first-time users. The main changes: larger instructions that say when to measure, a spirit
+level that shows a tilted phone, the name of the place instead of coordinates as headline, a softer margin of error,
+working back navigation, a two-column layout on laptops, and better support for screen readers and keyboards. This does
+not replace the test with real people (NF-20 in the requirements), which is still to come.
 
 ## Running the app
 

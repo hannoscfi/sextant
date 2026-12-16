@@ -22,11 +22,22 @@ const SENSOR_TIMEOUT_MS = 1000;
 const MIN_SAMPLES = 20;
 /** The phone counts as flat up to this tilt in degrees. */
 const FLAT_TOLERANCE = 10;
-/** How often the app checks whether the phone is still flat. */
-const FLAT_CHECK_MS = 50;
-/** Movement of the bubble in the level, in SVG units per degree. */
-const BUBBLE_UNITS_PER_DEGREE = 2;
-const BUBBLE_MAX_DISTANCE = 30;
+/** How often the app checks how the phone is held. */
+const POSE_CHECK_MS = 50;
+/** After this time without success, the app explains the spirit level. */
+const FLAT_HELP_MS = 6000;
+/**
+ * Movement of the bubble in the level, in SVG units per degree. With these
+ * values the bubble leaves the ring exactly at FLAT_TOLERANCE.
+ */
+const BUBBLE_UNITS_PER_DEGREE = 3.1;
+const BUBBLE_MAX_DISTANCE = 62;
+/** The phone counts as raised above this altitude of the camera ... */
+const RAISED_ALTITUDE = 0;
+/** ... until it is lowered again by this many degrees. */
+const RAISED_TOLERANCE = 10;
+/** For this long a compass reading can be used for another attempt. */
+const NORTH_MAX_AGE_MS = 60000;
 
 /**
  * Result of one sighting.
@@ -57,8 +68,13 @@ export class Finder {
   #scale;
   /** Result of the last flat compass reading, null if there is none. */
   #north = null;
+  #northTime = 0;
+  /** Lasting problems, shown whenever there is nothing more urgent. */
+  #warnings = { camera: null, compass: null, test: null };
   /** Changes with every opening and closing, which ends older loops. */
   #session = 0;
+  /** Changes with every step of a sighting, which ends the previous step. */
+  #step = 0;
 
   /**
    * @param {Object<string, HTMLElement>} ui Elements by id
@@ -81,24 +97,31 @@ export class Finder {
   }
 
   /**
-   * Starts the camera and checks whether the sensor really delivers values.
-   * A missing camera is no reason to stop, the crosshair works without it.
+   * Checks whether the sensor really delivers values and starts the camera.
+   * A missing camera is no reason to stop, but nobody should look past the
+   * phone into the sun because of it.
    */
   async start() {
-    const ui = this.#ui;
+    const { sensor } = this.#device;
+    const begin = performance.now();
+    // The compass may need a moment longer than the motion sensors.
+    while (
+      !sensor.getSamplesSince(0).some(({ compass }) => compass !== null) &&
+      performance.now() - begin < SENSOR_TIMEOUT_MS
+    ) {
+      await wait(POSE_CHECK_MS);
+    }
+    if (sensor.getSamplesSince(0).length === 0) {
+      throw new Error("This device has no motion sensors. Try the demo.");
+    }
     try {
-      await this.#device.startCamera(ui.camera);
-      this.notify(null);
+      await this.#device.startCamera(this.#ui.camera);
+      this.#warnings.camera = null;
     } catch {
-      this.notify("Camera not available. Aim with the back of the phone.");
+      this.#warnings.camera =
+        "No camera image. Allow the camera and reload. Never aim by eye.";
     }
-    await wait(SENSOR_TIMEOUT_MS);
-    if (this.#device.sensor.getSamplesSince(0).length === 0) {
-      throw new Error(
-        "This device provides no orientation data. Open the page on a phone " +
-          "or try the demo.",
-      );
-    }
+    this.notify(null);
   }
 
   /** Shows the viewfinder and begins with the first step. */
@@ -115,55 +138,118 @@ export class Finder {
   /** Hides the viewfinder and switches the camera off. */
   close() {
     this.#session += 1;
+    this.#step += 1;
+    this.#stopRing();
     this.#ui.finder.hidden = true;
     stopCamera(this.#ui.camera);
   }
 
-  /** Shows a message at the edge of the camera image, or removes it. */
+  /** Shows a message at the edge of the camera image, or a lasting warning. */
   notify(message) {
-    this.#ui.notice.textContent = message;
-    this.#ui.notice.hidden = !message;
+    const { camera, compass, test } = this.#warnings;
+    this.#ui.notice.textContent = message ?? camera ?? compass ?? test ?? "";
+  }
+
+  /** The accuracy test has its own lasting problem: nothing to compare. */
+  warn(message) {
+    this.#warnings.test = message;
+    this.notify(null);
+  }
+
+  /** Screen readers read the status aloud, so it only changes if necessary. */
+  #setStatus(text) {
+    if (this.#ui.status.textContent !== text) {
+      this.#ui.status.textContent = text;
+    }
   }
 
   /** Prepares a sighting: reads the compass, then lets the user aim. */
   async prepare() {
     const ui = this.#ui;
     const { sensor } = this.#device;
-    const session = this.#session;
+    this.#step += 1;
+    const step = this.#step;
     this.#north = null;
-    if (sensor.getSamplesSince(0).some(({ compass }) => compass !== null)) {
-      ui.measure.disabled = true;
-      ui.status.textContent = "Hold the phone flat, top towards the sun.";
+    ui.measure.disabled = true;
+    const hasCompass = sensor
+      .getSamplesSince(0)
+      .some(({ compass }) => compass !== null);
+    this.#warnings.compass = hasCompass
+      ? null
+      : "No compass, so you will get a circle, not a point.";
+    if (hasCompass) {
       ui.crosshair.classList.add("is-levelling");
       sensor.expectPose("flat");
-      await this.#waitUntilFlat(session);
-      ui.crosshair.classList.remove("is-levelling");
-      if (session !== this.#session) {
+      await this.#waitUntilFlat(step);
+      if (step !== this.#step) {
         return;
       }
+      ui.crosshair.classList.remove("is-levelling");
+      this.#northTime = performance.now();
       this.#north = getNorthOffset(
-        sensor.getSamplesSince(performance.now() - WINDOW_MS),
+        sensor.getSamplesSince(this.#northTime - WINDOW_MS),
       );
     }
-    sensor.expectPose("aim");
-    ui.status.textContent = this.#north
-      ? "Now raise it and aim at the sun."
-      : "No compass data. Aim at the sun.";
-    ui.measure.disabled = false;
+    this.notify(null);
+    this.#aim();
+  }
+
+  /**
+   * Another attempt after an unusable measurement. The compass reading before
+   * was fine, so the phone does not have to lie flat again.
+   * @param {string} reason Shown until the next measurement
+   */
+  retry(reason) {
+    const age = performance.now() - this.#northTime;
+    if (this.#north && age < NORTH_MAX_AGE_MS) {
+      this.#aim();
+    } else {
+      this.prepare();
+    }
+    this.notify(reason);
+  }
+
+  /** Guides the phone up and only then offers the measurement. */
+  async #aim() {
+    const ui = this.#ui;
+    this.#step += 1;
+    const step = this.#step;
+    ui.crosshair.classList.remove("is-levelling");
+    this.#device.sensor.expectPose("aim");
+    let isRaised = false;
+    while (step === this.#step) {
+      const { altitude } = this.#device.sensor.getSamplesSince(0).at(-1);
+      const limit = RAISED_ALTITUDE - (isRaised ? RAISED_TOLERANCE : 0);
+      isRaised = altitude > limit;
+      ui.measure.disabled = !isRaised;
+      this.#setStatus(
+        isRaised
+          ? "Sun in the circle? Tap Measure."
+          : "Now raise it and aim at the sun.",
+      );
+      await wait(POSE_CHECK_MS);
+    }
   }
 
   /** Resolves once the phone has been flat for a whole time window. */
-  async #waitUntilFlat(session) {
+  async #waitUntilFlat(step) {
+    const begin = performance.now();
     let flatSince = null;
+    this.#setStatus(
+      "Hold it flat, top edge to the sun, until the ring is full.",
+    );
     while (
-      session === this.#session &&
+      step === this.#step &&
       (flatSince === null ||
         performance.now() - flatSince < SETTLE_MS + WINDOW_MS)
     ) {
-      await wait(FLAT_CHECK_MS);
+      await wait(POSE_CHECK_MS);
       if (!this.#isFlat()) {
         flatSince = null;
         this.#stopRing();
+        if (performance.now() - begin > FLAT_HELP_MS) {
+          this.#setStatus("Tilt it until the bubble is inside the ring.");
+        }
       } else if (flatSince === null) {
         flatSince = performance.now();
         this.#startRing();
@@ -190,22 +276,29 @@ export class Finder {
 
   async #measure() {
     const ui = this.#ui;
+    this.#step += 1;
+    const step = this.#step;
+    // The button is about to be disabled and would lose the focus.
+    ui.status.focus({ preventScroll: true });
     ui.measure.disabled = true;
     ui.result.hidden = true;
     this.notify(null);
-    ui.status.textContent = "Hold still …";
+    this.#setStatus("Hold still …");
     this.#startRing();
 
     await wait(SETTLE_MS);
     const start = performance.now();
     const startDate = this.#device.getNow().getTime();
     await wait(WINDOW_MS);
+    // The user has left the viewfinder in the meantime.
+    if (step !== this.#step) {
+      return;
+    }
     const samples = this.#device.sensor.getSamplesSince(start);
     this.#stopRing();
 
     if (samples.length < MIN_SAMPLES) {
-      ui.status.textContent = "Not enough sensor data. Please measure again.";
-      ui.measure.disabled = false;
+      this.retry("Not enough sensor data. Please measure again.");
       return;
     }
     this.#onReading(

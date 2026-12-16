@@ -82,8 +82,11 @@ function getCamera() {
 
 /** Delivers the raw angles of the simulated phone, including their errors. */
 class DemoAttitudeSensor extends AttitudeSensor {
+  #timer = null;
+
   async start() {
-    setInterval(() => {
+    clearInterval(this.#timer);
+    this.#timer = setInterval(() => {
       const { altitude, direction, raised } = getCamera();
       const noise = () => (Math.random() - 0.5) * 0.1;
       this.addReading({

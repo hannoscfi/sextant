@@ -4,6 +4,7 @@
  */
 
 import { getCameraDirection } from "./compass.js";
+import { wrapDirection } from "./geo.js";
 
 const DEG = Math.PI / 180;
 
@@ -43,6 +44,8 @@ export function getCameraAltitude(beta, gamma) {
 /** Collects sensor readings in a sliding time window. */
 export class AttitudeSensor {
   #samples = [];
+  /** Latest compass value on Android, see #recordNorth. */
+  #androidCompass = null;
 
   /**
    * Asks for permission if required and starts recording.
@@ -57,13 +60,22 @@ export class AttitudeSensor {
       if (answer !== "granted") {
         // iOS remembers the refusal and only asks again after a restart.
         throw new Error(
-          "Access to the orientation sensor was denied. " +
+          "Motion access was denied. " +
             "Quit the browser completely and open the page again.",
         );
       }
     }
+    window.addEventListener("deviceorientationabsolute", this.#recordNorth);
     window.addEventListener("deviceorientation", this.#record);
   }
+
+  /**
+   * Chrome on Android has no webkitCompassHeading. Its absolute event counts
+   * alpha from magnetic north instead, but counterclockwise.
+   */
+  #recordNorth = ({ alpha }) => {
+    this.#androidCompass = alpha === null ? null : wrapDirection(-alpha);
+  };
 
   #record = (event) => {
     // Devices without the sensor (e.g. laptops) send an event with null values.
@@ -79,7 +91,7 @@ export class AttitudeSensor {
       alpha: event.alpha ?? 0,
       beta: event.beta,
       gamma: event.gamma,
-      compass: isValid ? heading : null,
+      compass: isValid ? heading : this.#androidCompass,
       compassAccuracy: isValid ? (accuracy ?? null) : null,
     });
   };

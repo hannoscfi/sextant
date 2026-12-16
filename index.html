@@ -60,11 +60,11 @@
           and point the camera at the sun just briefly.
         </p>
         <p id="introStatus" class="hint" role="status">
-          Please allow access to motion and camera. All data stays on your
-          device.
+          Please allow motion (to measure the tilt) and camera (to see the
+          sun). Nothing is recorded, all data stays on your device.
         </p>
-        <button id="start" class="button" type="button">Start sensors</button>
-        <a id="demoLink" class="link" href="?demo">No phone? Try the demo</a>
+        <button id="start" class="button" type="button">Start</button>
+        <a id="demoLink" class="link" href="?demo=start">No phone? Try the demo</a>
       </div>
     </main>
 
@@ -93,8 +93,15 @@
         </svg>
 
         <canvas id="scale" class="view__scale" aria-hidden="true"></canvas>
-        <p class="badge view__badge" data-demo-only hidden>Demo</p>
-        <p id="notice" class="view__notice" hidden></p>
+        <div class="view__top">
+          <button id="leave" class="tool" type="button" aria-label="Back">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7l7 7" />
+            </svg>
+          </button>
+          <p class="badge" data-demo-only hidden>Demo, moves by itself</p>
+        </div>
+        <p id="notice" class="view__notice" role="status"></p>
       </div>
 
       <section class="controls" aria-label="Measurement">
@@ -109,7 +116,12 @@
               <span id="directionError"></span>
             </p>
           </div>
-          <p id="status" class="hint" role="status"></p>
+          <p
+            id="status"
+            class="instruction"
+            role="status"
+            tabindex="-1"
+          ></p>
         </div>
         <div class="controls__buttons">
           <button id="measure" class="button" type="button">Measure</button>
@@ -132,7 +144,9 @@
           role="application"
           aria-label="Globe with your position. Arrow keys move it, plus and minus zoom."
         ></canvas>
-        <p class="badge view__badge" data-demo-only hidden>Demo</p>
+        <div class="view__top">
+          <p class="badge" data-demo-only hidden>Demo, simulated data</p>
+        </div>
         <div class="map-tools">
           <button
             class="tool"
@@ -168,17 +182,17 @@
           </button>
         </div>
         <ul class="legend">
-          <li class="legend__line">Same sun height</li>
+          <li class="legend__line">Places with this sun height</li>
           <li id="legendArea" class="legend__area">Margin of error</li>
         </ul>
-        <p id="mapNotice" class="view__notice" hidden></p>
+        <p id="mapNotice" class="view__notice" role="status"></p>
       </div>
 
       <section class="controls" aria-label="Result">
         <div class="controls__message" role="status">
           <p id="chartLabel" class="result__label"></p>
-          <h2 id="chartTitle" class="result__value"></h2>
-          <p id="chartHint" class="hint"></p>
+          <h2 id="chartTitle" class="result__value" tabindex="-1"></h2>
+          <p id="chartHint" class="hint result__details"></p>
         </div>
         <div class="controls__buttons">
           <button id="reveal" class="button" type="button">Reveal GPS</button>
@@ -188,32 +202,34 @@
             type="button"
             hidden
           >
-            Other match
+            Other place
           </button>
           <button id="aimAgain" class="button button--quiet" type="button">
             Aim again
           </button>
         </div>
+        <p id="revealNote" class="hint controls__note">
+          Only to compare. Your location stays on your device.
+        </p>
       </section>
     </main>
 
     <dialog id="guide" class="guide" aria-labelledby="guideTitle">
       <header class="guide__header">
         <h2 id="guideTitle">How it works</h2>
-        <form method="dialog">
-          <button class="tool" aria-label="Close">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </form>
+        <button id="closeGuide" class="tool" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
       </header>
 
       <section class="guide__section">
-        <h3>The higher the sun, the closer you are</h3>
+        <h3>The height gives the distance</h3>
         <p>
-          At every moment, the sun is straight overhead at exactly one place on
-          earth. The lower you see it, the farther away that place is.
+          The tilt of your phone gives the height of the sun. At every moment,
+          the sun is straight overhead at exactly one place on earth. The lower
+          you see it, the farther away that place is.
         </p>
         <figure class="figure">
           <svg
@@ -240,7 +256,7 @@
             </g>
             <circle class="side__sun" cx="300" cy="110" r="14" />
           </svg>
-          <label class="slider">
+          <label class="slider" for="heightSlider">
             <span>Height of the sun</span>
             <output id="heightValue"></output>
             <input id="heightSlider" type="range" min="5" max="85" />
@@ -257,6 +273,7 @@
         <p>
           Everyone on the dashed circle sees the sun equally high, but in a
           different direction. Your compass tells where on the circle you are.
+          If the sun is low, two places can match.
         </p>
         <figure class="figure">
           <canvas
@@ -265,19 +282,20 @@
             role="img"
             aria-label="Earth seen from the sun, with the circle and you on it."
           ></canvas>
-          <label class="slider">
+          <label class="slider" for="circleSlider">
             <span>Walk along the circle</span>
             <output id="directionValue"></output>
             <input id="circleSlider" type="range" min="-180" max="180" />
           </label>
           <figcaption>
-            The number is the direction in which you see the sun from there.
+            Move the slider to see where the sun stands from other places.
           </figcaption>
         </figure>
       </section>
 
       <section class="guide__section">
         <h3>The math</h3>
+        <p>For the curious. You can also skip this part.</p>
         <p id="calculationTitle" class="guide__label"></p>
         <ol class="calculation">
           <li>
@@ -390,10 +408,10 @@
           />
         </svg>
         <p>
-          One degree of error in the height moves you by
-          <strong id="heightEffect"></strong> across the circle. One degree of
-          compass error moves you by about <strong id="compassEffect"></strong>
-          along it.
+          One degree of error in the height makes the circle
+          <strong id="heightEffect"></strong> too big or too small. One degree
+          of compass error moves you about
+          <strong id="compassEffect"></strong> along it.
         </p>
         <p>
           The pin shows your calculated position, the most likely place. The

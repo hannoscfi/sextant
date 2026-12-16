@@ -22,6 +22,16 @@
   outline-offset: -3px;
 }
 
+/* Cream alone is hard to see on land, so a dark frame lies inside. The canvas
+   would cover a shadow, therefore it belongs to the parent. */
+.view--chart:has(.map:focus-visible)::after {
+  position: absolute;
+  inset: 3px;
+  border: 3px solid var(--color-background);
+  content: "";
+  pointer-events: none;
+}
+
 .map-tools {
   position: absolute;
   top: max(0.75rem, env(safe-area-inset-top));
@@ -68,5 +78,5 @@
 .legend__area::before {
   height: 0.75rem;
   border-radius: 50%;
-  background: radial-gradient(var(--map-fix), rgb(176 42 28 / 35%));
+  background: radial-gradient(var(--map-area-mixed), var(--map-land));
 }
