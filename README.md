@@ -12,6 +12,7 @@ und zeigt so, wie genau das Verfahren auf einem Handy ist. 1° Fehler entspricht
 |---|---|
 | `DeviceOrientationEvent` | Höhenwinkel der Rückkamera |
 | `getUserMedia` | Kamerabild als Sucher |
+| Canvas | Drehbare Gradskala aus Messing |
 | Geolocation | Vergleichswert (echter Standort) |
 
 Alle Daten bleiben im Browser. Es gibt keinen Server und keine externen Bibliotheken.
@@ -24,6 +25,8 @@ Alle Daten bleiben im Browser. Es gibt keinen Server und keine externen Biblioth
 - `js/solar.js`: Sonnenstand nach Meeus, Lichtbrechung
 - `js/camera.js`: Kamerabild
 - `js/demo.js`: simulierte Daten für den Demo-Modus
+- `js/scale.js`: Gradskala
+- `js/format.js`: Zahlen und Einheiten für die Anzeige
 - `js/statistics.js`: Mittelwert und Standardabweichung
 - `tests/`: Prüfung der Berechnungen gegen Referenzwerte
 

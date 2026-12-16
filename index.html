@@ -12,64 +12,116 @@
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
-    <header class="header">
-      <h1>Sextant <small>Messtest</small></h1>
-      <p id="demo" class="badge" hidden>Demo mit simulierten Daten</p>
-      <p>Wie genau misst dein Handy die Höhe der Sonne?</p>
-    </header>
+    <main id="intro" class="intro">
+      <header class="intro__title">
+        <svg class="intro__emblem" viewBox="0 0 200 160" aria-hidden="true">
+          <circle class="emblem__sun" cx="38" cy="34" r="11" />
+          <path
+            class="emblem__rays"
+            d="M38 14v-6M38 60v-6M18 34h-6M64 34h-6M24 20l-4-4M52 48l4 4M24 48l-4 4M52 20l4-4"
+          />
+          <path class="emblem__limb" d="M40 130A125 125 0 0 0 160 130" />
+          <path class="emblem__ticks" d="M40 130A125 125 0 0 0 160 130" />
+          <path class="emblem__frame" d="M40 130L100 20L160 130M62 90H138" />
+          <path class="emblem__arm" d="M100 20L121 148" />
+          <circle class="emblem__pivot" cx="100" cy="20" r="6" />
+        </svg>
+        <h1>Sextant</h1>
+        <p>Wie genau misst dein Handy die Höhe der Sonne?</p>
+        <p class="badge" data-demo-only hidden>Demo mit simulierten Daten</p>
+      </header>
 
-    <main class="layout">
-      <section class="finder" aria-label="Sucher">
-        <video id="camera" class="finder__video" playsinline muted></video>
-        <div class="finder__crosshair" aria-hidden="true"></div>
-        <p class="finder__readout">
-          <span id="altitude">–</span>
-          <small>Höhenwinkel der Kamera</small>
-        </p>
-      </section>
-
-      <section class="panel" aria-label="Messung">
+      <div class="intro__actions">
         <p class="warning">
           <strong>Nie direkt in die Sonne schauen.</strong> Blick nur auf das
           Display richten und die Kamera nur kurz auf die Sonne halten.
         </p>
-
-        <p id="status" class="status" role="status">
-          Tippe auf „Sensoren starten“ und erlaube Bewegung, Kamera und
-          Standort. Alle Daten bleiben auf deinem Gerät.
+        <p id="introStatus" class="hint" role="status">
+          Erlaube gleich Bewegung, Kamera und Standort. Alle Daten bleiben auf
+          deinem Gerät.
         </p>
-
-        <button id="action" class="button" type="button">
+        <button id="start" class="button" type="button">
           Sensoren starten
         </button>
+        <a id="demoLink" class="link" href="?demo">Kein Handy? Demo ansehen</a>
+      </div>
+    </main>
 
-        <dl class="facts">
-          <div>
-            <dt>Sonne laut Berechnung</dt>
-            <dd id="sun">–</dd>
-          </div>
-          <div>
-            <dt>Sensorrate</dt>
-            <dd id="rate">–</dd>
-          </div>
-          <div>
-            <dt>Mittlere Abweichung</dt>
-            <dd id="bias">–</dd>
-          </div>
-          <div>
-            <dt>Streuung der Messungen</dt>
-            <dd id="spread">–</dd>
-          </div>
-        </dl>
+    <main id="finder" class="finder" hidden>
+      <div class="view">
+        <video id="camera" class="view__video" playsinline muted></video>
 
-        <section id="results" class="results" hidden>
-          <h2>Messungen</h2>
-          <ol id="list" class="results__list"></ol>
-          <button id="copy" class="button button--quiet" type="button">
-            Ergebnisse kopieren
-          </button>
-        </section>
+        <!-- Jede Linie liegt doppelt: dunkle Kontur unten, Messing oben. -->
+        <svg
+          id="crosshair"
+          class="crosshair"
+          viewBox="-80 -80 160 160"
+          aria-hidden="true"
+        >
+          <g class="crosshair__outline">
+            <circle r="42" />
+            <path d="M-76 0H-14M14 0H76M0 -76V-14M0 14V76" />
+          </g>
+          <g class="crosshair__line">
+            <circle r="42" />
+            <path d="M-76 0H-14M14 0H76M0 -76V-14M0 14V76" />
+          </g>
+          <circle class="crosshair__track" r="54" />
+          <circle class="crosshair__progress" r="54" pathLength="1" />
+        </svg>
+
+        <canvas id="scale" class="view__scale" aria-hidden="true"></canvas>
+        <p class="badge view__badge" data-demo-only hidden>Demo</p>
+      </div>
+
+      <section class="controls" aria-label="Messung">
+        <div class="controls__message">
+          <p id="result" class="result" hidden>
+            <span id="resultAltitude" class="result__value"></span>
+            <span id="resultError"></span>
+          </p>
+          <p id="status" class="hint" role="status"></p>
+        </div>
+        <div class="controls__buttons">
+          <button id="measure" class="button" type="button">Messen</button>
+          <button
+            id="openDetails"
+            class="button button--quiet"
+            type="button"
+            hidden
+          ></button>
+        </div>
       </section>
     </main>
+
+    <dialog id="details" class="details" aria-labelledby="detailsTitle">
+      <h2 id="detailsTitle">Messungen</h2>
+      <dl class="facts">
+        <div>
+          <dt>Mittlere Abweichung</dt>
+          <dd id="bias">–</dd>
+        </div>
+        <div>
+          <dt>Streuung</dt>
+          <dd id="spread">–</dd>
+        </div>
+        <div>
+          <dt>Sonne laut Berechnung</dt>
+          <dd id="sun">–</dd>
+        </div>
+        <div>
+          <dt>Sensorrate</dt>
+          <dd id="rate">–</dd>
+        </div>
+      </dl>
+      <ol id="list" class="details__list"></ol>
+      <p id="copyStatus" role="status"></p>
+      <button id="copy" class="button" type="button">
+        Ergebnisse kopieren
+      </button>
+      <form method="dialog">
+        <button class="button button--quiet">Schließen</button>
+      </form>
+    </dialog>
   </body>
 </html>

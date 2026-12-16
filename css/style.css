@@ -2,10 +2,14 @@
 :root {
   --color-background: #0d1b2a;
   --color-surface: #16283b;
+  --color-line: #1b3045;
   --color-text: #f3ead7;
-  --color-muted: #a9b7c4;
+  --color-muted: #b4c1cd;
   --color-accent: #e0b15a;
+  --color-accent-light: #f6dc9f;
   --color-on-accent: #1d1503;
+  --color-outline: rgb(6 14 23 / 85%);
+  --font-display: Georgia, "Times New Roman", serif;
   --space: 1rem;
   --radius: 1rem;
 
@@ -20,8 +24,6 @@
 
 body {
   margin: 0;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--color-background);
   color: var(--color-text);
   font-family: system-ui, sans-serif;
@@ -37,128 +39,23 @@ ol {
   margin: 0;
 }
 
-.header {
-  max-width: 70rem;
-  margin-inline: auto;
-  padding: var(--space);
+h1,
+h2 {
+  font-family: var(--font-display);
 }
 
-.header h1 {
-  font-family: Georgia, serif;
-  font-size: 1.75rem;
-}
-
-.header small {
-  color: var(--color-accent);
-  font-size: 1rem;
-}
-
-.header p {
-  color: var(--color-muted);
-}
-
-.layout {
-  display: grid;
-  gap: var(--space);
-  max-width: 70rem;
-  margin-inline: auto;
-  padding: 0 var(--space) var(--space);
-}
-
-.header .badge {
-  width: fit-content;
-  margin-block: 0.25rem;
-  padding: 0.125rem 0.625rem;
-  border: 1px solid var(--color-accent);
-  border-radius: 1rem;
-  color: var(--color-accent);
-  font-size: 0.8125rem;
-}
-
-/* Sucher */
-
-.finder {
-  position: relative;
-  overflow: hidden;
-  height: 45vh;
-  min-height: 16rem;
-  border: 2px solid var(--color-accent);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-/* Zweifach vergrößert, weil die Sonne im Kamerabild sehr klein ist.
-   Die Bildmitte bleibt dabei die Blickachse der Kamera. */
-.finder__video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(2);
-}
-
-.finder__crosshair {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 4rem;
-  height: 4rem;
-  border: 2px solid var(--color-accent);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.finder__crosshair::before,
-.finder__crosshair::after {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  width: 7rem;
-  height: 1px;
-  background: var(--color-accent);
-  content: "";
-  transform: translate(-50%, -50%);
-}
-
-.finder__crosshair::after {
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
-.finder__readout {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 0.5rem var(--space);
-  background: rgb(13 27 42 / 80%);
-  font-size: 1.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.finder__readout small {
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
-/* Bedienung und Ergebnisse */
-
-.panel,
-.results {
-  display: grid;
-  gap: var(--space);
-  align-content: start;
-}
-
-.warning {
-  padding-left: 0.75rem;
-  border-left: 3px solid var(--color-accent);
-  font-size: 0.9375rem;
-}
+/* Wiederverwendete Elemente */
 
 .button {
-  min-height: 3.5rem;
+  width: 100%;
+  min-height: 3.75rem;
   padding: 0.75rem var(--space);
   border: 2px solid var(--color-accent);
-  border-radius: var(--radius);
-  background: var(--color-accent);
+  border-radius: 2rem;
+  background: linear-gradient(var(--color-accent-light), var(--color-accent));
   color: var(--color-on-accent);
   font: inherit;
+  font-size: 1.125rem;
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
@@ -170,13 +67,293 @@ ol {
 }
 
 .button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: default;
 }
 
-.button:focus-visible {
+.link {
+  min-height: 2.75rem;
+  padding: 0.5rem var(--space);
+  border: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.button:focus-visible,
+.link:focus-visible {
   outline: 3px solid var(--color-text);
   outline-offset: 3px;
+}
+
+.badge {
+  width: fit-content;
+  padding: 0.125rem 0.75rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 1rem;
+  color: var(--color-accent);
+  font-size: 0.875rem;
+}
+
+.warning {
+  padding: 0.75rem var(--space);
+  border-left: 3px solid var(--color-accent);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.hint {
+  color: var(--color-muted);
+}
+
+/* Startbildschirm, Hintergrund wie das Gradnetz einer Seekarte */
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: space-evenly;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(1.25rem, env(safe-area-inset-top))
+    max(1.25rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1.25rem, env(safe-area-inset-left));
+  background:
+    linear-gradient(var(--color-line) 1px, transparent 1px) 0 0 / 100% 5rem,
+    linear-gradient(90deg, var(--color-line) 1px, transparent 1px) 50% 0 / 5rem
+      100%,
+    var(--color-background);
+  text-align: center;
+}
+
+.intro__title,
+.intro__actions {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.intro__title {
+  font-size: 1.125rem;
+}
+
+.intro h1 {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.intro__emblem {
+  width: min(13rem, 28vh);
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+
+.emblem__sun,
+.emblem__pivot {
+  fill: var(--color-accent-light);
+  stroke: none;
+}
+
+.emblem__rays {
+  stroke-width: 2.5;
+}
+
+.emblem__limb {
+  stroke-width: 12;
+}
+
+.emblem__ticks {
+  stroke: var(--color-on-accent);
+  stroke-dasharray: 1.5 6;
+  stroke-linecap: butt;
+  stroke-width: 7;
+}
+
+.emblem__arm {
+  stroke: var(--color-accent-light);
+  stroke-width: 5;
+}
+
+/* Sucher: Kamerabild und Bedienung teilen sich den ganzen Bildschirm.
+   Sie überlappen nicht, damit das Fadenkreuz immer frei bleibt. */
+
+.finder {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background);
+}
+
+.view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+/* Zweifach vergrößert, weil die Sonne im Kamerabild sehr klein ist.
+   Die Bildmitte bleibt dabei die Blickachse der Kamera. */
+.view__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(2);
+}
+
+.view__badge {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  left: 1rem;
+  background: var(--color-background);
+}
+
+.view__scale {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 5.75rem;
+  height: min(85%, 34rem);
+  transform: translateY(-50%);
+  -webkit-mask-image: linear-gradient(
+    transparent,
+    black 15%,
+    black 85%,
+    transparent
+  );
+  mask-image: linear-gradient(transparent, black 15%, black 85%, transparent);
+}
+
+/* Fadenkreuz */
+
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10rem;
+  height: 10rem;
+  fill: none;
+  transform: translate(-50%, -50%);
+}
+
+.crosshair__outline {
+  stroke: var(--color-outline);
+  stroke-width: 6;
+}
+
+.crosshair__line {
+  stroke: var(--color-accent-light);
+  stroke-width: 2.5;
+}
+
+/* Messring: erscheint nur während der Messung und füllt sich im Uhrzeigersinn. */
+.crosshair__track,
+.crosshair__progress {
+  opacity: 0;
+}
+
+.crosshair__track {
+  stroke: var(--color-outline);
+  stroke-width: 11;
+}
+
+.crosshair__progress {
+  stroke: var(--color-accent);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-width: 6;
+  transform: rotate(-90deg);
+}
+
+.is-measuring .crosshair__track,
+.is-measuring .crosshair__progress {
+  opacity: 1;
+}
+
+.is-measuring .crosshair__progress {
+  animation: fill-ring var(--window) linear var(--settle) forwards;
+}
+
+@keyframes fill-ring {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Bedienung am unteren Rand, in Reichweite des Daumens */
+
+.controls {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  padding: 0.75rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+  border-top: 3px solid var(--color-accent);
+  text-align: center;
+}
+
+.controls > * {
+  width: 100%;
+  max-width: 26rem;
+}
+
+/* Feste Höhe: Sonst würde das Fadenkreuz springen, sobald ein Ergebnis kommt. */
+.controls__message {
+  display: grid;
+  align-content: center;
+  min-height: 5.75rem;
+}
+
+.controls__buttons {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.controls__buttons .button--quiet {
+  flex: 0 0 7rem;
+}
+
+.result {
+  display: grid;
+}
+
+.result__value {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.15;
+}
+
+/* Alle Messungen */
+
+.details {
+  width: min(100% - 2rem, 32rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.details[open] {
+  display: grid;
+  gap: var(--space);
+}
+
+.details::backdrop {
+  background: rgb(6 14 23 / 70%);
 }
 
 .facts {
@@ -201,23 +378,39 @@ ol {
   font-variant-numeric: tabular-nums;
 }
 
-.results h2 {
-  font-size: 1.125rem;
-}
-
-.results__list {
-  padding-left: 1.5rem;
+.details__list {
+  padding-left: 1.75rem;
   font-variant-numeric: tabular-nums;
 }
 
-/* Tablet, Laptop und Handy im Querformat: Sucher und Bedienung nebeneinander. */
-@media (min-width: 600px) {
-  .layout {
-    grid-template-columns: 1fr 1fr;
+/* Handy im Querformat: zwei Spalten, weil die Höhe knapp ist. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .intro {
+    flex-direction: row;
   }
 
   .finder {
-    height: 70vh;
+    flex-direction: row-reverse;
+  }
+
+  .view__scale {
+    right: env(safe-area-inset-right);
+  }
+
+  .controls {
+    align-content: end;
+    width: 36%;
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    border-top: 0;
+    border-right: 3px solid var(--color-accent);
+  }
+}
+
+/* Tablet und Laptop: größeres Fadenkreuz bei gleichem Aufbau. */
+@media (min-width: 600px) and (min-height: 501px) {
+  .crosshair {
+    width: 14rem;
+    height: 14rem;
   }
 }
 
