@@ -17,10 +17,13 @@ import { getSubsolarPoint } from "./solar.js";
 import { findNearestCity, loadWorld } from "./world.js";
 
 /**
- * Assumed standard deviations in degrees (A1 and A2 in docs/REQUIREMENTS.md).
- * To be replaced once the accuracy test has been carried out on the iPhone.
+ * Standard deviations in degrees (A1 and A2 in docs/REQUIREMENTS.md).
+ *
+ * A first field test on an iPhone 16 showed only 0.2 and 1.0 degrees. The
+ * values here are larger on purpose: the test took place at a single spot, but
+ * the compass error differs from place to place.
  */
-const MEASUREMENT_ERRORS = { altitude: 1, compass: 10 };
+const MEASUREMENT_ERRORS = { altitude: 0.5, compass: 3 };
 
 /** How long the whole globe is shown before flying to the position. */
 const OVERVIEW_MS = 1400;

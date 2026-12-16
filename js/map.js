@@ -20,8 +20,8 @@ const ZOOM = { min: 0.9, globe: 0.9, max: 60, step: 1.6 };
 const FILL_SHARE = 0.75;
 const FLIGHT_MS = 1800;
 const ZOOM_MS = 250;
-/** Closer than this radius in degrees the coastline gets too coarse. */
-const MIN_RADIUS = 2.5;
+/** Closer than this radius in degrees there are hardly any cities in view. */
+const MIN_RADIUS = 1.2;
 const GRID_STEP = 10;
 /** On a small globe, islands below this radius (radians) are skipped. */
 const SMALL_ISLAND = 0.004;
@@ -461,18 +461,31 @@ export class GlobeMap {
     context.setLineDash([]);
   }
 
+  /** Areas covered by buttons and legend, relative to the centre. */
+  #getCoveredBoxes() {
+    const canvas = this.#canvas;
+    const { left, top } = canvas.getBoundingClientRect();
+    const [x, y] = [left + this.#width / 2, top + this.#height / 2];
+    return [...canvas.parentElement.children]
+      .filter((element) => element !== canvas)
+      .map((element) => element.getBoundingClientRect())
+      .filter((box) => box.width > 0)
+      .map((box) => [box.left - x, box.top - y, box.right - x, box.bottom - y]);
+  }
+
   /**
-   * Important cities first. Names that would overlap each other or one of the
-   * markers are left out.
+   * Important cities first. Names are left out if they do not fit on screen or
+   * would overlap each other, a marker or the controls.
    */
   #drawCities(project, markers) {
     const context = this.#context;
     const radius = this.#radius;
     const maxRank = Math.log2(this.#view.zoom) * 1.8 - 1;
-    const taken = markers.map(project).map(([x, y]) => {
+    const markerBoxes = markers.map(project).map(([x, y]) => {
       const [left, top] = [x * radius - 18, -y * radius - 28];
       return [left, top, left + 36, top + 46];
     });
+    const taken = [...markerBoxes, ...this.#getCoveredBoxes()];
     context.font = "12px system-ui, sans-serif";
     context.textBaseline = "middle";
     context.lineWidth = 3;
@@ -490,6 +503,9 @@ export class GlobeMap {
       }
       const { width } = context.measureText(name);
       const box = [x - 4, y - 9, x + 10 + width, y + 9];
+      if (box[2] > this.#width / 2) {
+        continue;
+      }
       const isFree = taken.every(
         ([left, top, right, bottom]) =>
           box[0] > right || box[2] < left || box[1] > bottom || box[3] < top,

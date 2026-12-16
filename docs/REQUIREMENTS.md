@@ -90,7 +90,9 @@ not need the compass to be accurate.
 - **There can be two solutions.** One altitude and one direction sometimes fit two places. In Karlsruhe this happens in
   January, when the second place lies in Antarctica. The app must handle this case.
 
-**The compass accuracy of the target device has not been measured yet.** All accuracy targets depend on assumption A1.
+**First measurement on the target device** (16 December 2026, 7 sightings at one place): direction error 1.0°, altitude
+error 0.2° (root mean square), median field error 100 km. Other places still have to confirm this, because all accuracy
+targets depend on assumption A1.
 
 ## 5. Functional requirements
 
@@ -257,8 +259,8 @@ Structured along the quality characteristics of ISO/IEC 25010.
 
 | ID | Assumption | If it does not hold |
 |---|---|---|
-| A1 | When held as guided (F-17), the iPhone 16 measures the direction of the sun to within 10° (standard deviation). | Up to about 20°: relax NF-05 and present the result as a region. Beyond that: make the precision fix the main method. |
-| A2 | The iPhone 16 measures the altitude of the sun to within 1° (standard deviation). | The quick fix tolerates this, the precision fix does not. |
+| A1 | When held as guided (F-17), the iPhone 16 measures the direction of the sun to within 3° (standard deviation). First test: 1.0° at one place. | Up to about 20°: relax NF-05 and present the result as a region. Beyond that: make the precision fix the main method. |
+| A2 | The iPhone 16 measures the altitude of the sun to within 0.5° (standard deviation). First test: 0.2°. | The quick fix tolerates this, the precision fix does not. |
 | A3 | The device clock is off by at most 2 s. | An error of 1 min shifts the position in Karlsruhe by about 18 km. |
 
 **Risks**

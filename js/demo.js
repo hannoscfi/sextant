@@ -22,7 +22,7 @@ const POSE_CHANGE_MS = 900;
 /** Constant altitude error of the simulated sensor in degrees. */
 const ALTITUDE_ERROR = 0.3;
 /** The compass error changes with every reading, up to this limit. */
-const MAX_COMPASS_ERROR = 6;
+const MAX_COMPASS_ERROR = 4;
 const FIRST_COMPASS_ERROR = 3;
 /** Additional error of the compass while the phone is held upright. */
 const UPRIGHT_COMPASS_ERROR = 12;

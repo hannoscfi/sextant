@@ -3,9 +3,8 @@
 Web app that determines your location without GPS: aim the phone camera at the sun, and its altitude, its compass
 direction and the time reveal where on earth you are.
 
-**Current state:** the complete flow works in demo mode, from aiming at the sun to the comparison with GPS. The accuracy
-on a real phone has not been measured yet. The uncertainty shown is based on assumed sensor errors (1° altitude, 10°
-compass, see `js/chart.js`).
+**Current state:** the complete flow works in demo mode, from aiming at the sun to the comparison with GPS. A first
+field test on an iPhone 16 (see below) was 12 to 310 km off, with a median of 100 km. More places still have to follow.
 
 | Address | Content |
 |---|---|
@@ -90,6 +89,15 @@ Tests (requires Node.js):
 ```bash
 node --test tests/
 ```
+
+## Field tests
+
+| Date | Phone | Sightings | Off by (median, range) | Altitude error | Direction error |
+|---|---|---|---|---|---|
+| 16 Dec 2026, 15:00 | iPhone 16 | 7 at one place | 100 km, 12 to 310 km | 0.2° | 1.0° |
+
+Errors are root mean squares, reconstructed from the map positions. The app calculates its 90 % area with larger values
+(0.5° and 3°), because the compass error differs from place to place and only one place has been tested.
 
 ## Data sources
 

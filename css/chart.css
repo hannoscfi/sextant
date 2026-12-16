@@ -59,9 +59,12 @@
 
 .legend {
   position: absolute;
+  /* Both sides are set, so that a wrapped legend keeps its distance. */
+  right: 0.5rem;
   bottom: 0.5rem;
   left: 0.5rem;
   display: flex;
+  width: fit-content;
   flex-wrap: wrap;
   gap: 0.125rem 0.875rem;
   margin: 0;
