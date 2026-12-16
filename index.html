@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d1b2a" />
+    <title>Sextant – Messtest</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header class="header">
+      <h1>Sextant <small>Messtest</small></h1>
+      <p>Wie genau misst dein Handy die Höhe der Sonne?</p>
+    </header>
+
+    <main class="layout">
+      <section class="finder" aria-label="Sucher">
+        <video id="camera" class="finder__video" playsinline muted></video>
+        <div class="finder__crosshair" aria-hidden="true"></div>
+        <p class="finder__readout">
+          <span id="altitude">–</span>
+          <small>Höhenwinkel der Kamera</small>
+        </p>
+      </section>
+
+      <section class="panel" aria-label="Messung">
+        <p class="warning">
+          <strong>Nie direkt in die Sonne schauen.</strong> Blick nur auf das
+          Display richten und die Kamera nur kurz auf die Sonne halten.
+        </p>
+
+        <p id="status" class="status" role="status">
+          Tippe auf „Sensoren starten“ und erlaube Bewegung, Kamera und
+          Standort. Alle Daten bleiben auf deinem Gerät.
+        </p>
+
+        <button id="action" class="button" type="button">
+          Sensoren starten
+        </button>
+
+        <dl class="facts">
+          <div>
+            <dt>Sonne laut Berechnung</dt>
+            <dd id="sun">–</dd>
+          </div>
+          <div>
+            <dt>Sensorrate</dt>
+            <dd id="rate">–</dd>
+          </div>
+          <div>
+            <dt>Mittlere Abweichung</dt>
+            <dd id="bias">–</dd>
+          </div>
+          <div>
+            <dt>Streuung der Messungen</dt>
+            <dd id="spread">–</dd>
+          </div>
+        </dl>
+
+        <section id="results" class="results" hidden>
+          <h2>Messungen</h2>
+          <ol id="list" class="results__list"></ol>
+          <button id="copy" class="button button--quiet" type="button">
+            Ergebnisse kopieren
+          </button>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>
