@@ -25,7 +25,15 @@ const FLAT_TOLERANCE = 10;
 /** How often the app checks how the phone is held. */
 const POSE_CHECK_MS = 50;
 /** Explains the first step. Without it, it looks like scanning the floor. */
-const FLAT_REASON = "The app reads the compass here, not the camera.";
+const FLAT_REASON =
+  "The app reads the compass, not the camera. Keep away from metal and magnets.";
+/**
+ * Above this error in degrees, as reported by iOS, the compass counts as
+ * disturbed. The value is provisional, it has not been tested in the field.
+ */
+const MAX_COMPASS_ERROR = 25;
+/** So long the app waits for a better compass before it goes on regardless. */
+const COMPASS_PATIENCE_MS = 15000;
 /** After this time without success, the app explains the spirit level. */
 const FLAT_HELP_MS = 6000;
 /**
@@ -197,6 +205,11 @@ export class Finder {
       this.#north = getNorthOffset(
         sensor.getSamplesSince(this.#northTime - WINDOW_MS),
       );
+      const error = this.#compassError;
+      if (error > MAX_COMPASS_ERROR) {
+        this.#warnings.compass =
+          `Compass off by up to ${error}°. Expect a wrong position.`;
+      }
     }
     this.notify(null);
     this.#aim();
@@ -243,25 +256,31 @@ export class Finder {
   async #waitUntilFlat(step) {
     const begin = performance.now();
     let flatSince = null;
-    this.#setStatus(
-      "Finding north. Hold it flat, facing the sun.",
-      FLAT_REASON,
-    );
     while (
       step === this.#step &&
       (flatSince === null ||
         performance.now() - flatSince < SETTLE_MS + WINDOW_MS)
     ) {
       await wait(POSE_CHECK_MS);
-      if (!this.#isFlat()) {
+      const elapsed = performance.now() - begin;
+      const error = this.#compassError;
+      if (error > MAX_COMPASS_ERROR && elapsed < COMPASS_PATIENCE_MS) {
         flatSince = null;
         this.#stopRing();
-        if (performance.now() - begin > FLAT_HELP_MS) {
-          this.#setStatus(
-            "Tilt it until the bubble is inside the ring.",
-            FLAT_REASON,
-          );
-        }
+        // This movement lets iOS calibrate the compass.
+        this.#setStatus(
+          "Compass disturbed. Move the phone in a figure 8.",
+          `It may be off by ${error}°. Go away from metal and magnets.`,
+        );
+      } else if (!this.#isFlat()) {
+        flatSince = null;
+        this.#stopRing();
+        this.#setStatus(
+          elapsed > FLAT_HELP_MS
+            ? "Tilt it until the bubble is inside the ring."
+            : "Finding north. Hold it flat, facing the sun.",
+          FLAT_REASON,
+        );
       } else if (flatSince === null) {
         flatSince = performance.now();
         this.#setStatus("Finding north. Keep it flat.", FLAT_REASON);
@@ -269,6 +288,12 @@ export class Finder {
       }
     }
     this.#stopRing();
+  }
+
+  /** Error of the compass in degrees as estimated by iOS, otherwise 0. */
+  get #compassError() {
+    const sample = this.#device.sensor.getSamplesSince(0).at(-1);
+    return Math.round(sample?.compassAccuracy ?? 0);
   }
 
   /** A camera that looks straight down belongs to a phone lying flat. */

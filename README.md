@@ -90,6 +90,7 @@ Karlsruhe).
 | No motion sensors, access denied | Says so on the start screen and makes the demo the main button |
 | No camera | Keeps working, but warns not to aim by eye |
 | No compass | Announces before the measurement that the result will be a circle, not a point |
+| iOS reports a compass error above 25° | Asks to move away from metal and calibrate. After 15 seconds it goes on, with a lasting warning. The limit is provisional. |
 | Phone not flat | The bubble leaves the ring of the spirit level, after six seconds a hint appears |
 | Shaky, sun too low or too high | Gives the reason. The compass reading stays valid for one minute, so only aiming is repeated. |
 | Several matching places | Says how many there are and lets the user switch between them |
