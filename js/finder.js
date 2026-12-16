@@ -24,6 +24,8 @@ const MIN_SAMPLES = 20;
 const FLAT_TOLERANCE = 10;
 /** How often the app checks how the phone is held. */
 const POSE_CHECK_MS = 50;
+/** Explains the first step. Without it, it looks like scanning the floor. */
+const FLAT_REASON = "The app reads the compass here, not the camera.";
 /** After this time without success, the app explains the spirit level. */
 const FLAT_HELP_MS = 6000;
 /**
@@ -156,11 +158,17 @@ export class Finder {
     this.notify(null);
   }
 
-  /** Screen readers read the status aloud, so it only changes if necessary. */
-  #setStatus(text) {
-    if (this.#ui.status.textContent !== text) {
-      this.#ui.status.textContent = text;
+  /**
+   * Shows the next instruction and optionally what it is good for.
+   * Screen readers read it aloud, so it only changes if necessary.
+   */
+  #setStatus(text, detail = "") {
+    const { status, statusDetail, result } = this.#ui;
+    if (status.textContent !== text) {
+      status.textContent = text;
     }
+    // The results of the accuracy test leave no room for a second text.
+    statusDetail.textContent = result.hidden ? detail : "";
   }
 
   /** Prepares a sighting: reads the compass, then lets the user aim. */
@@ -225,7 +233,7 @@ export class Finder {
       this.#setStatus(
         isRaised
           ? "Sun in the circle? Tap Measure."
-          : "Now raise it and aim at the sun.",
+          : `${this.#north ? "North found. " : ""}Raise it and aim at the sun.`,
       );
       await wait(POSE_CHECK_MS);
     }
@@ -236,7 +244,8 @@ export class Finder {
     const begin = performance.now();
     let flatSince = null;
     this.#setStatus(
-      "Hold it flat, top edge to the sun, until the ring is full.",
+      "Finding north. Hold it flat, facing the sun.",
+      FLAT_REASON,
     );
     while (
       step === this.#step &&
@@ -248,10 +257,14 @@ export class Finder {
         flatSince = null;
         this.#stopRing();
         if (performance.now() - begin > FLAT_HELP_MS) {
-          this.#setStatus("Tilt it until the bubble is inside the ring.");
+          this.#setStatus(
+            "Tilt it until the bubble is inside the ring.",
+            FLAT_REASON,
+          );
         }
       } else if (flatSince === null) {
         flatSince = performance.now();
+        this.#setStatus("Finding north. Keep it flat.", FLAT_REASON);
         this.#startRing();
       }
     }
@@ -342,8 +355,26 @@ export class Finder {
       const average = (key) => mean(samples.map((sample) => sample[key]));
       this.#scale.draw(average("altitude"));
       this.#moveBubble(average("beta"), average("gamma"));
+      this.#turnRose(samples);
     }
     requestAnimationFrame(() => this.#animate(session));
+  }
+
+  /** North on the rose stays in the north, however the phone is turned. */
+  #turnRose(samples) {
+    const headings = samples
+      .map(({ compass }) => compass)
+      .filter((compass) => compass !== null);
+    if (headings.length > 0) {
+      const heading = circularMean(headings);
+      this.#ui.rose.setAttribute("transform", `rotate(${-heading})`);
+      // The letters stay upright, so they can be read from every side.
+      for (const letter of this.#ui.rose.querySelectorAll("text")) {
+        const [x, y] = [letter.getAttribute("x"), letter.getAttribute("y")];
+        const pivot = `${x ?? 0} ${y ?? 0}`;
+        letter.setAttribute("transform", `rotate(${heading} ${pivot})`);
+      }
+    }
   }
 
   /** The bubble rises to the higher side of the phone, as in a spirit level. */

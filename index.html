@@ -72,6 +72,24 @@
       <div class="view">
         <video id="camera" class="view__video" playsinline muted></video>
 
+        <!-- Replaces the crosshair while the phone lies flat. The marks are
+             dashes: pathLength makes one unit of the circle one degree. -->
+        <svg class="rose" viewBox="-104 -104 208 208" aria-hidden="true">
+          <g id="rose">
+            <circle class="rose__rim" r="99" />
+            <circle class="rose__marks" r="94" pathLength="360" />
+            <circle class="rose__marks--large" r="91" pathLength="360" />
+            <path class="rose__north" d="M-8 -82L0 -99L8 -82Z" />
+            <g class="rose__letters">
+              <text class="rose__north" y="-72">N</text>
+              <text x="72">E</text>
+              <text y="72">S</text>
+              <text x="-72">W</text>
+            </g>
+          </g>
+          <path class="rose__pointer" d="M-6 -104H6L0 -92Z" />
+        </svg>
+
         <!-- Every line is drawn twice: dark outline below, brass on top. -->
         <svg
           id="crosshair"
@@ -81,11 +99,17 @@
         >
           <g class="crosshair__outline">
             <circle r="42" />
-            <path d="M-76 0H-14M14 0H76M0 -76V-14M0 14V76" />
+            <path
+              class="crosshair__cross"
+              d="M-76 0H-14M14 0H76M0 -76V-14M0 14V76"
+            />
           </g>
           <g class="crosshair__line">
             <circle r="42" />
-            <path d="M-76 0H-14M14 0H76M0 -76V-14M0 14V76" />
+            <path
+              class="crosshair__cross"
+              d="M-76 0H-14M14 0H76M0 -76V-14M0 14V76"
+            />
           </g>
           <circle id="bubble" class="crosshair__bubble" r="11" />
           <circle class="crosshair__track" r="54" />
@@ -122,6 +146,7 @@
             role="status"
             tabindex="-1"
           ></p>
+          <p id="statusDetail" class="hint"></p>
         </div>
         <div class="controls__buttons">
           <button id="measure" class="button" type="button">Measure</button>
@@ -273,7 +298,8 @@
         <p>
           Everyone on the dashed circle sees the sun equally high, but in a
           different direction. Your compass tells where on the circle you are.
-          If the sun is low, two places can match.
+          It is read first, while the phone lies flat. If the sun is low, two
+          places can match.
         </p>
         <figure class="figure">
           <canvas

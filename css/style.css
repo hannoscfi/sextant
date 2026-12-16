@@ -9,6 +9,7 @@
   --color-accent-light: #f6dc9f;
   --color-on-accent: #1d1503;
   --color-outline: rgb(6 14 23 / 85%);
+  --color-north: #e8796a;
 
   --map-sea: #24506f;
   --map-sea-deep: #10283d;
@@ -356,9 +357,66 @@ h4 {
   mask-image: linear-gradient(transparent, black 15%, black 85%, transparent);
 }
 
-/* The height means nothing yet while the phone lies flat. */
-.is-levelling ~ .view__scale {
-  opacity: 0.35;
+/* While the phone lies flat, there is nothing to aim at and the height means
+   nothing yet. A compass rose shows instead what is being measured. */
+.view__scale,
+.rose {
+  transition: opacity 0.3s;
+}
+
+.view:has(.is-levelling) .view__scale,
+.view:not(:has(.is-levelling)) .rose {
+  opacity: 0;
+}
+
+/* Compass rose, turns with the phone around the spirit level */
+
+.rose {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: auto;
+  height: min(17.5rem, 68%);
+  fill: none;
+  transform: translate(-50%, -50%);
+}
+
+/* The dark disc keeps the rose readable on any floor. */
+.rose__rim {
+  fill: var(--color-outline);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.rose__marks,
+.rose__marks--large {
+  stroke: var(--color-accent);
+  stroke-dasharray: 0.8 9.2;
+  stroke-dashoffset: 0.4;
+  stroke-width: 8;
+}
+
+.rose__marks--large {
+  stroke: var(--color-accent-light);
+  stroke-dasharray: 1.4 28.6;
+  stroke-dashoffset: 0.7;
+  stroke-width: 14;
+}
+
+.rose__letters {
+  fill: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+
+.rose__north {
+  fill: var(--color-north);
+}
+
+.rose__pointer {
+  fill: var(--color-text);
 }
 
 /* Crosshair */
@@ -393,6 +451,11 @@ h4 {
 
 .is-levelling .crosshair__bubble {
   display: inline;
+}
+
+/* Nothing to aim at yet, only the ring of the level is needed. */
+.is-levelling .crosshair__cross {
+  display: none;
 }
 
 /* Progress ring: only visible while measuring, fills clockwise. */
@@ -617,6 +680,10 @@ h4 {
   .crosshair {
     width: 14rem;
     height: 14rem;
+  }
+
+  .rose {
+    height: min(25rem, 68%);
   }
 }
 

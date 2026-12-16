@@ -16,7 +16,8 @@ What the finished app should do is described in the [requirements specification]
 
 ## How it works
 
-1. **Find north:** The phone lies flat, because its compass is expected to be most reliable that way.
+1. **Find north:** The phone lies flat, because its compass is expected to be most reliable that way. A compass rose
+   around a spirit level takes the place of the crosshair, so that it does not look like scanning the floor.
 2. **Aim:** While the phone is raised, the motion sensors track the turn. They do not depend on the magnetic field.
 3. **Measure:** Altitude and direction of the sun are averaged over two seconds.
 4. **Calculate:** The altitude says how far away the place is at which the sun is directly overhead. All places at this
