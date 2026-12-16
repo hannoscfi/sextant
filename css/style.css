@@ -9,6 +9,23 @@
   --color-accent-light: #f6dc9f;
   --color-on-accent: #1d1503;
   --color-outline: rgb(6 14 23 / 85%);
+
+  --map-sea: #24506f;
+  --map-sea-deep: #10283d;
+  --map-grid: rgb(243 234 215 / 12%);
+  --map-land: #d8c395;
+  --map-coast: #6d5528;
+  --map-border: rgb(109 85 40 / 55%);
+  --map-night: rgb(6 14 23 / 42%);
+  --map-label: #2a1b05;
+  --map-halo: #f3ead7;
+  --map-line: #ffd34d;
+  --map-line-edge: #3d2a05;
+  --map-area: rgb(156 31 20 / 22%);
+  --map-fix: #9c1f14;
+  --map-gps: #0b6e4f;
+  --map-sun: #ffd34d;
+
   --font-display: Georgia, "Times New Roman", serif;
   --space: 1rem;
   --radius: 1rem;
@@ -110,6 +127,18 @@ h2 {
   color: var(--color-muted);
 }
 
+.steps {
+  justify-self: stretch;
+  padding-left: 1.75rem;
+  font-size: 1.125rem;
+  text-align: left;
+}
+
+.steps li::marker {
+  color: var(--color-accent);
+  font-family: var(--font-display);
+}
+
 /* Start screen, with the grid of a nautical chart as background */
 
 .intro {
@@ -143,6 +172,7 @@ h2 {
 
 .intro__title {
   font-size: 1.125rem;
+  text-wrap: balance;
 }
 
 .intro h1 {
@@ -151,7 +181,7 @@ h2 {
 }
 
 .intro__emblem {
-  width: min(13rem, 28vh);
+  width: min(13rem, 24vh);
   fill: none;
   stroke: var(--color-accent);
   stroke-linecap: round;
@@ -185,10 +215,10 @@ h2 {
   stroke-width: 5;
 }
 
-/* Finder: camera image and controls share the whole screen.
+/* Finder and chart: image and controls share the whole screen.
    They never overlap, so the crosshair always stays visible. */
 
-.finder {
+.screen {
   position: fixed;
   inset: 0;
   display: flex;
@@ -332,6 +362,7 @@ h2 {
 
 /* Fixed height: otherwise the crosshair would jump when a result appears. */
 .controls__message {
+  text-wrap: balance;
   display: grid;
   align-content: center;
   min-height: 7.5rem;
@@ -342,8 +373,11 @@ h2 {
   gap: 0.75rem;
 }
 
-.controls__buttons .button--quiet {
-  flex: 0 0 7rem;
+/* Next to the main action the others stay small, alone they fill the row. */
+.controls__buttons .button--quiet:not(:only-child) {
+  flex: 1 0 auto;
+  width: auto;
+  white-space: nowrap;
 }
 
 .result {
@@ -417,7 +451,7 @@ h2 {
     flex-direction: row;
   }
 
-  .finder {
+  .screen {
     flex-direction: row-reverse;
   }
 

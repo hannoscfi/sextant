@@ -15,3 +15,11 @@ export async function startCamera(video) {
   });
   await video.play();
 }
+
+/** Switches the camera off, so that its indicator light goes out as well. */
+export function stopCamera(video) {
+  for (const track of video.srcObject?.getTracks() ?? []) {
+    track.stop();
+  }
+  video.srcObject = null;
+}

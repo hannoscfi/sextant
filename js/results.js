@@ -38,7 +38,7 @@ export function getDirectError(compass, sunDirection) {
   return { error: isReversed ? wrapDegrees(error + 180) : error, isReversed };
 }
 
-/** "Mean ± spread" of one kind of error, over all measurements with a value. */
+/** "Mean ± spread" of one kind of error over all measurements that have it. */
 function summarize(measurements, key) {
   const errors = measurements
     .map((measurement) => measurement[key])

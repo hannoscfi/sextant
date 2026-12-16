@@ -32,7 +32,7 @@ export class AltitudeScale {
     this.#resize();
   }
 
-  /** Matches the resolution to the pixel density, otherwise the scale looks blurred. */
+  /** Matches the pixel density of the screen, otherwise it looks blurred. */
   #resize() {
     const ratio = window.devicePixelRatio || 1;
     this.#width = this.#canvas.clientWidth;

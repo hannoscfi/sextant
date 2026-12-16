@@ -1,0 +1,214 @@
+/**
+ * Chart screen: shows the calculated position on the globe and compares it
+ * with the real location on request.
+ */
+
+import {
+  findPlaces,
+  getCircleOfPosition,
+  getDistanceToCircle,
+  getUncertainty,
+  getUncertaintyArea,
+} from "./fix.js";
+import { formatDistance, formatPlace } from "./format.js";
+import { getDistance } from "./geo.js";
+import { GlobeMap } from "./map.js";
+import { getSubsolarPoint } from "./solar.js";
+import { findNearestCity, loadWorld } from "./world.js";
+
+/**
+ * Assumed standard deviations in degrees (A1 and A2 in docs/REQUIREMENTS.md).
+ * To be replaced once the accuracy test has been carried out on the iPhone.
+ */
+const MEASUREMENT_ERRORS = { altitude: 1, compass: 10 };
+
+/** How long the whole globe is shown before flying to the position. */
+const OVERVIEW_MS = 1400;
+
+export class Chart {
+  #ui;
+  #device;
+  #map = null;
+  #cities = [];
+  #sighting = null;
+  #places = [];
+  #gps = null;
+  /** Changes with every opening and closing, which cancels delayed steps. */
+  #session = 0;
+
+  /**
+   * @param {Object<string, HTMLElement>} ui Elements by id
+   * @param {object} device See device.js
+   */
+  constructor(ui, device) {
+    this.#ui = ui;
+    this.#device = device;
+    ui.zoomIn.addEventListener("click", () => this.#map.zoomIn());
+    ui.zoomOut.addEventListener("click", () => this.#map.zoomOut());
+    ui.fitView.addEventListener("click", () => this.#fitView());
+    ui.reveal.addEventListener("click", () => this.#reveal());
+    ui.otherPlace.addEventListener("click", () => this.#switchPlace());
+  }
+
+  /** Loads the map in the background, while the user is still aiming. */
+  async preload() {
+    if (this.#cities.length > 0) {
+      return;
+    }
+    this.#map ??= new GlobeMap(this.#ui.map);
+    try {
+      const world = await loadWorld();
+      this.#cities = world.cities;
+      this.#map.setWorld(world);
+      this.#ui.mapNotice.hidden = true;
+      this.#update();
+    } catch {
+      // The globe still works, it only lacks land and cities.
+      this.#ui.mapNotice.textContent =
+        "The map could not be loaded. Check your connection.";
+      this.#ui.mapNotice.hidden = false;
+    }
+  }
+
+  /**
+   * Calculates the position and shows it.
+   * @param {import("./finder.js").Reading} reading
+   */
+  open(reading) {
+    this.#session += 1;
+    const session = this.#session;
+    this.#sighting = reading;
+    this.#places = reading.compass === null ? [] : findPlaces(reading);
+    this.#gps = null;
+    this.#ui.chart.hidden = false;
+    this.preload();
+    this.#update();
+
+    const sun = getSubsolarPoint(reading.date);
+    this.#map.showGlobe(this.#places[0] ?? sun);
+    setTimeout(() => {
+      if (session === this.#session && this.#places.length > 0) {
+        this.#fitView();
+      }
+    }, OVERVIEW_MS);
+  }
+
+  close() {
+    this.#session += 1;
+    this.#ui.chart.hidden = true;
+  }
+
+  get #area() {
+    const [place] = this.#places;
+    return (
+      place && getUncertaintyArea(this.#sighting, place, MEASUREMENT_ERRORS)
+    );
+  }
+
+  /** Shows the area first. After the reveal, only the two places matter. */
+  #fitView() {
+    const [place] = this.#places;
+    const gps = this.#gps ? [this.#gps] : [];
+    if (place) {
+      this.#map.showPlaces(place, this.#gps ? gps : this.#area);
+    } else {
+      const sun = getSubsolarPoint(this.#sighting.date);
+      this.#map.showPlaces(sun, [
+        ...getCircleOfPosition(this.#sighting),
+        ...gps,
+      ]);
+    }
+  }
+
+  /** A sighting can match several places. The user decides between them. */
+  #switchPlace() {
+    this.#places.push(this.#places.shift());
+    this.#update();
+    this.#fitView();
+  }
+
+  async #reveal() {
+    const { reveal, chartHint } = this.#ui;
+    const session = this.#session;
+    reveal.disabled = true;
+    chartHint.textContent = "Requesting your real location …";
+    try {
+      const gps = await this.#device.locate();
+      if (session !== this.#session) {
+        return;
+      }
+      this.#gps = gps;
+      this.#update();
+      this.#fitView();
+    } catch {
+      chartHint.textContent =
+        "Location not available. Allow location access and try again.";
+    } finally {
+      reveal.disabled = false;
+    }
+  }
+
+  /** Brings map and texts in line with the current state. */
+  #update() {
+    if (!this.#sighting) {
+      return;
+    }
+    const [place] = this.#places;
+    this.#map.setContent({
+      sun: getSubsolarPoint(this.#sighting.date),
+      circle: getCircleOfPosition(this.#sighting),
+      fix: place ?? null,
+      area: this.#area ?? null,
+      gps: this.#gps,
+    });
+
+    const ui = this.#ui;
+    const [title, hint] = this.#gps
+      ? this.#describeComparison(place)
+      : this.#describePosition(place);
+    ui.chartTitle.textContent = title;
+    ui.chartHint.textContent = hint;
+    ui.legendArea.hidden = !place;
+    ui.legendGps.hidden = !this.#gps;
+    ui.reveal.hidden = this.#gps !== null;
+    ui.otherPlace.hidden = this.#places.length < 2 || this.#gps !== null;
+  }
+
+  #getUncertainty(place) {
+    return getUncertainty(this.#sighting, place, MEASUREMENT_ERRORS);
+  }
+
+  #describePosition(place) {
+    if (!place) {
+      return [
+        "Somewhere on this line",
+        this.#sighting.compass === null
+          ? "Without a compass, the sun only reveals the line."
+          : "Height and direction of the sun do not match. Please aim again.",
+      ];
+    }
+    const city = findNearestCity(this.#cities, place);
+    return [
+      formatPlace(place),
+      (city ? `Around ${city.name}, ${city.country}. ` : "") +
+        `90 % sure: within ${formatDistance(this.#getUncertainty(place))}.`,
+    ];
+  }
+
+  #describeComparison(place) {
+    if (!place) {
+      const distance = getDistanceToCircle(this.#sighting, this.#gps);
+      return [
+        `${formatDistance(distance)} off the line`,
+        "That is how far you are from the calculated line.",
+      ];
+    }
+    const distance = getDistance(place, this.#gps);
+    return [
+      `${formatDistance(distance)} off`,
+      distance <= this.#getUncertainty(place)
+        ? "As close as expected, using nothing but the sun."
+        : "Farther than expected. Magnets or metal nearby?",
+    ];
+  }
+}

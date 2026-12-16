@@ -12,9 +12,6 @@ import { getBearing, wrapDegrees } from "./geo.js";
 
 const DEG = Math.PI / 180;
 
-/** Length of one degree on the earth's surface in kilometres. */
-export const KM_PER_DEGREE = 111.2;
-
 const sin = (degrees) => Math.sin(degrees * DEG);
 const cos = (degrees) => Math.cos(degrees * DEG);
 const tan = (degrees) => Math.tan(degrees * DEG);
@@ -111,4 +108,14 @@ export function getSunDirection(date, latitude, longitude) {
     subsolar.latitude,
     subsolar.longitude,
   );
+}
+
+/** Reverses the refraction: geometric altitude of a sun seen at `apparent`. */
+export function removeRefraction(apparent) {
+  let altitude = apparent;
+  // The correction is tiny and changes slowly, so this converges immediately.
+  for (let i = 0; i < 5; i += 1) {
+    altitude = apparent - getRefraction(altitude);
+  }
+  return altitude;
 }

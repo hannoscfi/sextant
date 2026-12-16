@@ -7,8 +7,13 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#0d1b2a" />
-    <title>Sextant – Accuracy Test</title>
+    <title>Sextant</title>
+    <meta
+      name="description"
+      content="Find your place on earth with the sun, without GPS."
+    />
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/chart.css" />
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
@@ -27,25 +32,32 @@
           <circle class="emblem__pivot" cx="100" cy="20" r="6" />
         </svg>
         <h1>Sextant</h1>
-        <p>How accurately can your phone find the sun?</p>
+        <p data-app-only>Find your place on earth with the sun. No GPS.</p>
+        <p data-test-only hidden>How accurately can your phone find the sun?</p>
         <p class="badge" data-demo-only hidden>Demo with simulated data</p>
       </header>
 
       <div class="intro__actions">
+        <ol class="steps">
+          <li>Lay your phone flat, so it finds north.</li>
+          <li>Raise it and aim at the sun.</li>
+          <li data-app-only>See where on earth you are.</li>
+          <li data-test-only hidden>Compare with the real sun.</li>
+        </ol>
         <p class="warning">
           <strong>Never look directly at the sun.</strong> Watch the screen only
           and point the camera at the sun just briefly.
         </p>
         <p id="introStatus" class="hint" role="status">
-          Please allow motion, camera and location access. All data stays on
-          your device.
+          Please allow access to motion and camera. All data stays on your
+          device.
         </p>
         <button id="start" class="button" type="button">Start sensors</button>
         <a id="demoLink" class="link" href="?demo">No phone? Try the demo</a>
       </div>
     </main>
 
-    <main id="finder" class="finder" hidden>
+    <main id="finder" class="screen" hidden>
       <div class="view">
         <video id="camera" class="view__video" playsinline muted></video>
 
@@ -96,6 +108,69 @@
             type="button"
             hidden
           ></button>
+        </div>
+      </section>
+    </main>
+
+    <main id="chart" class="screen" hidden>
+      <div class="view view--chart">
+        <canvas
+          id="map"
+          class="map"
+          tabindex="0"
+          role="application"
+          aria-label="Globe with your position. Arrow keys move it, plus and minus zoom."
+        ></canvas>
+        <p class="badge view__badge" data-demo-only hidden>Demo</p>
+        <div class="map-tools">
+          <button id="zoomIn" class="tool" type="button" aria-label="Zoom in">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <button id="zoomOut" class="tool" type="button" aria-label="Zoom out">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14" />
+            </svg>
+          </button>
+          <button
+            id="fitView"
+            class="tool"
+            type="button"
+            aria-label="Show the result"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" />
+              <path d="M12 2v5M12 17v5M2 12h5M17 12h5" />
+            </svg>
+          </button>
+        </div>
+        <ul class="legend">
+          <li class="legend__line">Sun equally high</li>
+          <li id="legendArea" class="legend__area">You, 90 % sure</li>
+          <li id="legendGps" class="legend__gps" hidden>Real location</li>
+        </ul>
+        <p id="mapNotice" class="view__notice" hidden></p>
+      </div>
+
+      <section class="controls" aria-label="Result">
+        <div class="controls__message" role="status">
+          <h2 id="chartTitle" class="result__value"></h2>
+          <p id="chartHint" class="hint"></p>
+        </div>
+        <div class="controls__buttons">
+          <button id="reveal" class="button" type="button">Reveal GPS</button>
+          <button
+            id="otherPlace"
+            class="button button--quiet"
+            type="button"
+            hidden
+          >
+            Other match
+          </button>
+          <button id="aimAgain" class="button button--quiet" type="button">
+            Aim again
+          </button>
         </div>
       </section>
     </main>
