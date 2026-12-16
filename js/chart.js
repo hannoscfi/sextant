@@ -58,7 +58,10 @@ export class Chart {
     if (this.#cities.length > 0) {
       return;
     }
-    this.#map ??= new GlobeMap(this.#ui.map);
+    // The way back is only offered once the user has left the result.
+    this.#map ??= new GlobeMap(this.#ui.map, () => {
+      this.#ui.fitView.hidden = false;
+    });
     try {
       const world = await loadWorld();
       this.#cities = world.cities;
@@ -84,6 +87,7 @@ export class Chart {
     this.#places = reading.compass === null ? [] : findPlaces(reading);
     this.#gps = null;
     this.#ui.chart.hidden = false;
+    this.#ui.fitView.hidden = true;
     this.preload();
     this.#update();
 
@@ -101,6 +105,12 @@ export class Chart {
     this.#ui.chart.hidden = true;
   }
 
+  /** Last calculated position and its sighting, null if there is none. */
+  get result() {
+    const [place] = this.#places;
+    return place ? { sighting: this.#sighting, place } : null;
+  }
+
   get #area() {
     const [place] = this.#places;
     return (
@@ -110,6 +120,7 @@ export class Chart {
 
   /** Shows the area first. After the reveal, only the two places matter. */
   #fitView() {
+    this.#ui.fitView.hidden = true;
     const [place] = this.#places;
     const gps = this.#gps ? [this.#gps] : [];
     if (place) {

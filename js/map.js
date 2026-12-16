@@ -58,13 +58,21 @@ export class GlobeMap {
   #pointers = new Map();
   #isDrawingPlanned = false;
   #flight = 0;
+  #onMove;
 
-  /** @param {HTMLCanvasElement} canvas Its size is set in CSS */
-  constructor(canvas) {
+  /**
+   * @param {HTMLCanvasElement} canvas Its size is set in CSS
+   * @param {?() => void} onMove Called when the user moves or zooms the map.
+   *   Without it the map is a still picture.
+   */
+  constructor(canvas, onMove = null) {
     this.#canvas = canvas;
+    this.#onMove = onMove;
     this.#context = canvas.getContext("2d");
     this.#readColors();
-    this.#addControls();
+    if (onMove) {
+      this.#addControls();
+    }
     new ResizeObserver(() => this.#resize()).observe(canvas);
   }
 
@@ -165,6 +173,7 @@ export class GlobeMap {
   }
 
   #zoomTo(zoom) {
+    this.#onMove();
     this.#fly({ ...this.#view, zoom: this.#limitZoom(zoom) }, ZOOM_MS);
   }
 
@@ -272,12 +281,14 @@ export class GlobeMap {
   }
 
   #zoomBy(factor) {
+    this.#onMove();
     this.#view.zoom = this.#limitZoom(this.#view.zoom * factor);
     this.#planDrawing();
   }
 
   /** Turns the globe so that the point in the centre moves by some pixels. */
   #moveBy(x, y) {
+    this.#onMove();
     const view = this.#view;
     const degrees = 1 / (this.#radius * DEG);
     // Towards the poles the meridians get closer, up to a sensible limit.

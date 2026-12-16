@@ -9,6 +9,7 @@
   --color-accent-light: #f6dc9f;
   --color-on-accent: #1d1503;
   --color-outline: rgb(6 14 23 / 85%);
+  --color-error: #e8796a;
 
   --map-sea: #24506f;
   --map-sea-deep: #10283d;
@@ -49,15 +50,20 @@ body {
 
 h1,
 h2,
+h3,
+h4,
 p,
 dl,
 dd,
-ol {
+ol,
+figure {
   margin: 0;
 }
 
 h1,
-h2 {
+h2,
+h3,
+h4 {
   font-family: var(--font-display);
 }
 
@@ -107,6 +113,33 @@ h2 {
   outline-offset: 3px;
 }
 
+.tool {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-background);
+  color: var(--color-accent);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tool:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.tool svg {
+  width: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
 .badge {
   width: fit-content;
   padding: 0.125rem 0.75rem;
@@ -142,6 +175,7 @@ h2 {
 /* Start screen, with the grid of a nautical chart as background */
 
 .intro {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -178,6 +212,12 @@ h2 {
 .intro h1 {
   font-size: 3rem;
   line-height: 1;
+}
+
+.intro__help {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
 }
 
 .intro__emblem {

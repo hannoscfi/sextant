@@ -24,6 +24,9 @@ What the finished app should do is described in the [requirements specification]
    measured direction. The World Magnetic Model converts between magnetic and true north for every point.
 5. **Compare:** Only when the user asks for it, the app requests the real location. It never changes the result.
 
+The **?** button in the app explains the same with two interactive drawings, the calculation with the values of the last
+sighting, and a short history of the sextant.
+
 ## HTML5 features
 
 | API | Purpose |
@@ -32,6 +35,7 @@ What the finished app should do is described in the [requirements specification]
 | `getUserMedia` | Camera image as viewfinder |
 | Canvas | Globe and rotating brass degree scale |
 | Geolocation | Real location for comparison |
+| `<dialog>`, SVG, MathML | Guide with interactive drawings and formula |
 | Pointer Events | Turning and zooming the globe with one or two fingers |
 
 All data stays in the browser. There is no server and there are no external libraries.
@@ -40,15 +44,17 @@ All data stays in the browser. There is no server and there are no external libr
 
 Screens and flow:
 
-- `index.html`, `css/style.css`, `css/chart.css`: structure and design
+- `index.html`, `css/style.css`, `css/chart.css`, `css/guide.css`: structure and design
 - `js/main.js`: entry point, connects the screens
 - `js/finder.js`: viewfinder, guides through one sighting
 - `js/chart.js`: result and comparison with GPS
+- `js/guide.js`: explanation with interactive drawings
 - `js/accuracy-test.js`, `js/results.js`: accuracy test and its evaluation
 
 Calculations, independent of the browser:
 
 - `js/fix.js`: position, circle of position and uncertainty
+- `js/explanation.js`: single steps of the calculation, for the guide
 - `js/solar.js`: position of the sun after Meeus, refraction
 - `js/magnetic.js`: magnetic declination (World Magnetic Model)
 - `js/compass.js`: compass direction of the camera
@@ -104,3 +110,9 @@ Errors are root mean squares, reconstructed from the map positions. The app calc
 - Coastlines, borders and cities: [Natural Earth](https://www.naturalearthdata.com), public domain
 - Magnetic field: [World Magnetic Model 2025](https://www.ncei.noaa.gov/products/world-magnetic-model), NOAA/NCEI,
   public domain, valid until the end of 2029
+- History in the guide: [cross-staff](https://en.wikipedia.org/wiki/Jacob%27s_staff),
+  [backstaff](https://en.wikipedia.org/wiki/Backstaff),
+  [octant and sextant](https://en.wikipedia.org/wiki/Reflecting_instrument),
+  [Sumner](https://timeandnavigation.si.edu/multimedia-asset/line-of-position-navigation),
+  [GPS](https://www.spaceforce.mil/News/Article/2166101/gps-celebrates-25th-year-of-operation). Sources disagree whether
+  the first sextant dates from 1757 or 1759, so the guide says 1750s.

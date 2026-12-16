@@ -10,6 +10,7 @@ import { Chart } from "./chart.js";
 import { createDemoDevice } from "./demo.js";
 import { createDevice } from "./device.js";
 import { Finder } from "./finder.js";
+import { Guide } from "./guide.js";
 
 /** Limits for usable sightings, in degrees (F-14 in docs/REQUIREMENTS.md). */
 const MAX_JITTER = 0.5;
@@ -26,6 +27,7 @@ const isTest = parameters.has("test");
 const device = isDemo ? createDemoDevice() : createDevice();
 const finder = new Finder(ui, device, handleReading);
 const chart = new Chart(ui, device);
+const guide = new Guide(ui, () => chart.result, device.getNow);
 const accuracyTest = isTest ? new AccuracyTest(ui, device) : null;
 
 /** Explains why a reading cannot be used, or returns null if it can. */
@@ -100,6 +102,9 @@ for (const node of document.querySelectorAll("[data-test-only]")) {
 }
 for (const node of document.querySelectorAll("[data-app-only]")) {
   node.hidden = isTest;
+}
+for (const node of document.querySelectorAll("[data-open-guide]")) {
+  node.addEventListener("click", () => guide.open());
 }
 ui.demoLink.hidden = isDemo;
 ui.start.addEventListener("click", start);

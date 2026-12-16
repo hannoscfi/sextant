@@ -144,7 +144,7 @@ Priorities follow MoSCoW: **M** = must, **S** = should, **C** = could.
 | F-32 | M | The map must work without an external map service. | Using the map causes no third-party network requests. |
 | F-33 | M | The app must also state the position as text. | Latitude, longitude, uncertainty in km. |
 | F-34 | S | The app should name the nearest larger city and the country. | Example: "Somewhere around Strasbourg, ± 600 km." |
-| F-35 | S | The app should explain in a short animation how altitude and direction lead to the position. | The animation can be skipped. |
+| F-35 | S | The app should explain how altitude and direction lead to the position, with drawings the user can change. | Opened on request only, the sighting is kept. |
 
 ### 5.5 GPS comparison (addition)
 
