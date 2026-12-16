@@ -9,7 +9,7 @@ field test on an iPhone 16 (see below) was 12 to 310 km off, with a median of 10
 | Address | Content |
 |---|---|
 | `index.html` | the app |
-| `index.html?demo` | the app with a simulated phone, for laptops and at night. `?demo=start` begins at once. |
+| `index.html?demo` | the app with a simulated phone, for laptops and at night. `?demo=start` begins at once. Instead of the camera it draws a landscape near Karlsruhe on 15 Feb 2027, 15:30: a meadow below, hills and a field path towards the sun. It moves with the simulated phone, so you can see where the phone points. |
 | `index.html?test` | accuracy test on a real phone |
 
 What the finished app should do is described in the [requirements specification](docs/REQUIREMENTS.md).
