@@ -10,7 +10,10 @@
   --color-accent-dark: #a5752a;
   --color-on-accent: #1d1503;
   --color-outline: rgb(6 14 23 / 85%);
+  --color-scrim: rgb(6 14 23 / 70%);
   --color-north: #e8796a;
+  /* The red of the index line on the degree scale. */
+  --color-index: #9c1f14;
 
   --map-sea: #24506f;
   --map-sea-deep: #10283d;
@@ -26,6 +29,7 @@
   --map-halo: #f3ead7;
   --map-line: #ffd34d;
   --map-line-edge: #3d2a05;
+  --map-line-halo: rgb(61 42 5 / 55%);
   /* Painted several times on top of each other, so it gets darker inside. */
   --map-area: rgb(176 42 28 / 4.5%);
   /* The same colours as one, for the legend. */
@@ -37,6 +41,15 @@
   --font-display: Georgia, "Times New Roman", serif;
   --space: 1rem;
   --radius: 1rem;
+
+  /* Motion: short and calm, only opacity and transform change. */
+  --time-fast: 150ms;
+  --time-base: 280ms;
+  --time-slow: 900ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --shift: 1.5rem;
+  --press: 0.97;
 
   color-scheme: dark;
 }
@@ -93,6 +106,25 @@ h4 {
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/* Pressed buttons give way a little. */
+.button,
+.tool {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--time-fast) var(--ease-out),
+    opacity var(--time-base);
+}
+
+.button:active:not(:disabled),
+.tool:active {
+  transform: scale(var(--press));
+}
+
+/* Waiting for the camera or GPS can take seconds. */
+.button[aria-busy="true"] {
+  animation: breathe var(--time-slow) ease-in-out infinite alternate;
 }
 
 .button--quiet {
@@ -281,6 +313,13 @@ h4 {
 .emblem__arm {
   stroke: var(--color-accent-light);
   stroke-width: 5;
+  /* The pivot at the top, in units of the drawing. */
+  transform-origin: 100px 20px;
+}
+
+/* Like the index arm of a sextant, it swings once along its scale. */
+.is-entering .emblem__arm {
+  animation: swing var(--time-slow) var(--ease-out) var(--time-fast) both;
 }
 
 /* Finder and chart: image and controls share the whole screen.
@@ -336,6 +375,12 @@ h4 {
   text-align: center;
 }
 
+/* Messages that arrive late fade in, so the change is noticed. */
+.view__notice:not(:empty),
+#fitView {
+  animation: appear var(--time-base) var(--ease-out);
+}
+
 /* It stays in the page while empty, otherwise screen readers would miss the
    next message. */
 .view__notice:empty {
@@ -360,11 +405,6 @@ h4 {
 
 /* While the phone lies flat, there is nothing to aim at and the height means
    nothing yet. A compass rose shows instead what is being measured. */
-.view__scale,
-.rose {
-  transition: opacity 0.3s;
-}
-
 .view:has(.is-levelling) .view__scale,
 .view:not(:has(.is-levelling)) .rose {
   opacity: 0;
@@ -382,23 +422,31 @@ h4 {
   transform: translate(-50%, -50%);
 }
 
-/* The dark disc keeps the rose readable on any floor. */
+/* The dark disc keeps the rose readable on any floor, the camera image still
+   shines through. */
 .rose__rim {
-  fill: var(--color-outline);
-  stroke: var(--color-accent);
-  stroke-width: 2;
+  fill: var(--color-scrim);
+}
+
+/* A brass band like the ring of the crosshair, with engraved degrees. */
+.rose__band-outline {
+  stroke: var(--color-outline);
+  stroke-width: 18;
+}
+
+.rose__band {
+  stroke-width: 15;
 }
 
 .rose__marks,
 .rose__marks--large {
-  stroke: var(--color-accent);
+  stroke: var(--color-on-accent);
   stroke-dasharray: 0.8 9.2;
   stroke-dashoffset: 0.4;
   stroke-width: 8;
 }
 
 .rose__marks--large {
-  stroke: var(--color-accent-light);
   stroke-dasharray: 1.4 28.6;
   stroke-dashoffset: 0.7;
   stroke-width: 14;
@@ -416,8 +464,16 @@ h4 {
   fill: var(--color-north);
 }
 
+.rose__needle {
+  fill: var(--color-index);
+}
+
+/* All pointers of the instrument share fill and outline. */
 .rose__pointer {
-  fill: var(--color-text);
+  fill: var(--color-accent-light);
+  stroke: var(--color-outline);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
 }
 
 /* Crosshair */
@@ -480,19 +536,27 @@ h4 {
 
 /* Spirit level: the bubble only appears while the phone has to lie flat. */
 .crosshair__bubble {
-  display: none;
   fill: var(--color-accent);
   stroke: var(--color-background);
   stroke-width: 2;
 }
 
-.is-levelling .crosshair__bubble {
-  display: inline;
+/* Nothing to aim at yet, only the ring of the level is needed. Rose and
+   crosshair fade into each other, nothing moves. */
+.crosshair__bubble,
+.is-levelling .crosshair__cross {
+  opacity: 0;
 }
 
-/* Nothing to aim at yet, only the ring of the level is needed. */
-.is-levelling .crosshair__cross {
-  display: none;
+.is-levelling .crosshair__bubble {
+  opacity: 1;
+}
+
+.crosshair__bubble,
+.crosshair__cross,
+.view__scale,
+.rose {
+  transition: opacity var(--time-base);
 }
 
 /* Progress ring: only visible while measuring, fills clockwise. */
@@ -509,8 +573,10 @@ h4 {
 .crosshair__progress {
   /* Brighter than the brass ring next to it. */
   stroke: var(--color-text);
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+  /* The gap is a little longer than the circle: with equal lengths a hairline
+     of the dash would remain visible at the start. */
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: 1.01;
   stroke-width: 6;
   transform: rotate(-90deg);
 }
@@ -552,7 +618,7 @@ h4 {
   text-wrap: balance;
   display: grid;
   align-content: center;
-  min-height: 7.5rem;
+  min-height: 8rem;
 }
 
 .controls__buttons {
@@ -568,8 +634,14 @@ h4 {
 }
 
 /* With three buttons, the main action gets its own row. */
-.controls__buttons:has(#otherPlace:not([hidden])) .button:first-child {
+.controls__buttons:has(#otherPlace:not([hidden]))
+  .button:not(.button--quiet) {
   flex-basis: 100%;
+}
+
+/* The main action always comes first. */
+.is-aim-first #aimAgain {
+  order: -1;
 }
 
 .controls__note {
@@ -626,7 +698,7 @@ h4 {
 }
 
 .details::backdrop {
-  background: rgb(6 14 23 / 70%);
+  background: var(--color-scrim);
 }
 
 .facts {
@@ -713,6 +785,13 @@ h4 {
   }
 }
 
+/* Short phone: without the emblem, the start button stays above the fold. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .intro__emblem {
+    display: none;
+  }
+}
+
 /* Very narrow phone: the pointers would touch the degree scale. */
 @media (max-width: 359px) {
   .crosshair__pointers {
@@ -743,6 +822,63 @@ h4 {
     width: 24rem;
     border-top: 0;
     border-right: 3px solid var(--color-accent);
+  }
+}
+
+/* Motion. Screens only fade, so the crosshair never moves. */
+
+.is-entering {
+  animation: appear var(--time-base) var(--ease-out);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--shift));
+  }
+}
+
+@keyframes sink {
+  to {
+    opacity: 0;
+    transform: translateY(var(--shift));
+  }
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.85;
+  }
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(30deg);
+  }
+}
+
+/* Fading stays, it helps to notice changes. Movement goes. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --shift: 0;
+    --press: 1;
+  }
+
+  .button[aria-busy="true"],
+  .is-entering .emblem__arm {
+    animation: none;
   }
 }
 

@@ -13,6 +13,12 @@ import { circularMean, circularDeviation } from "./statistics.js";
 const DEG = Math.PI / 180;
 
 /**
+ * Above this error in degrees, as reported by iOS, the compass counts as
+ * disturbed. Inside a building it was exceeded, but the value is provisional.
+ */
+export const MAX_COMPASS_ERROR = 25;
+
+/**
  * Direction of the rear camera in the reference frame of the motion sensors.
  * Its zero direction is arbitrary on iOS, see getNorthOffset().
  *

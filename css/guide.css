@@ -16,7 +16,24 @@
 }
 
 .guide::backdrop {
-  background: rgb(6 14 23 / 70%);
+  background: var(--color-scrim);
+}
+
+/* The guide rises like a sheet and sinks away again. */
+.guide.is-opening {
+  animation: rise var(--time-base) var(--ease-out);
+}
+
+.guide.is-opening::backdrop {
+  animation: appear var(--time-base);
+}
+
+.guide.is-closing {
+  animation: sink var(--time-fast) var(--ease-in) forwards;
+}
+
+.guide.is-closing::backdrop {
+  animation: vanish var(--time-fast) forwards;
 }
 
 .guide__header {
@@ -29,6 +46,12 @@
   padding: max(0.75rem, env(safe-area-inset-top)) 0 0.75rem;
   border-bottom: 3px solid var(--color-accent);
   background: var(--color-background);
+}
+
+/* Smaller than the section headings, which name the content. */
+.guide__header h2 {
+  color: var(--color-accent);
+  font-size: 1.125rem;
 }
 
 .guide__section {
@@ -237,8 +260,18 @@
   stroke-dasharray: 8 7;
 }
 
+/* Soft like the margin of error on the map. */
 .errors__area {
-  fill: rgb(232 121 106 / 25%);
+  fill: url(#errorGlow);
+}
+
+.errors__glow {
+  stop-color: var(--map-fix);
+  stop-opacity: 0.55;
+}
+
+.errors__glow--edge {
+  stop-opacity: 0;
 }
 
 .errors__pin {

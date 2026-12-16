@@ -5,7 +5,7 @@
  */
 
 import { stopCamera } from "./camera.js";
-import { getNorthOffset } from "./compass.js";
+import { getNorthOffset, MAX_COMPASS_ERROR } from "./compass.js";
 import { wrapDirection } from "./geo.js";
 import { AltitudeScale } from "./scale.js";
 import { circularMean, mean, standardDeviation } from "./statistics.js";
@@ -25,13 +25,11 @@ const FLAT_TOLERANCE = 10;
 /** How often the app checks how the phone is held. */
 const POSE_CHECK_MS = 50;
 /** Explains the first step. Without it, it looks like scanning the floor. */
-const FLAT_REASON =
-  "The app reads the compass, not the camera. Keep away from metal and magnets.";
-/**
- * Above this error in degrees, as reported by iOS, the compass counts as
- * disturbed. The value is provisional, it has not been tested in the field.
- */
-const MAX_COMPASS_ERROR = 25;
+const FLAT_REASON = "The app now reads the compass, not the camera.";
+/** Without a camera image, people would look into the sun to aim. */
+const CAMERA_ERROR =
+  "Sextant needs the camera, so you never look into the sun. Allow it for " +
+  "this website and try again. If nothing changes, reload the page.";
 /** So long the app waits for a better compass before it goes on regardless. */
 const COMPASS_PATIENCE_MS = 15000;
 /** After this time without success, the app explains the spirit level. */
@@ -58,6 +56,8 @@ const NORTH_MAX_AGE_MS = 60000;
  * @property {?number} compass Direction relative to magnetic north, based on
  *   the compass value read while the phone was flat
  * @property {?number} compassJitter Spread of this compass value
+ * @property {?number} compassError Error of this compass value as reported by
+ *   iOS, null if unknown
  * @property {?number} directCompass Compass value read while aiming
  * @property {?number} compassAccuracy Accuracy as reported by iOS
  * @property {number} rate Sensor rate in Hz
@@ -79,8 +79,9 @@ export class Finder {
   /** Result of the last flat compass reading, null if there is none. */
   #north = null;
   #northTime = 0;
+  #northError = null;
   /** Lasting problems, shown whenever there is nothing more urgent. */
-  #warnings = { camera: null, compass: null, test: null };
+  #warnings = { compass: null, test: null };
   /** Changes with every opening and closing, which ends older loops. */
   #session = 0;
   /** Changes with every step of a sighting, which ends the previous step. */
@@ -108,8 +109,7 @@ export class Finder {
 
   /**
    * Checks whether the sensor really delivers values and starts the camera.
-   * A missing camera is no reason to stop, but nobody should look past the
-   * phone into the sun because of it.
+   * Without a camera it stops: nobody should look past the phone into the sun.
    */
   async start() {
     const { sensor } = this.#device;
@@ -126,10 +126,8 @@ export class Finder {
     }
     try {
       await this.#device.startCamera(this.#ui.camera);
-      this.#warnings.camera = null;
     } catch {
-      this.#warnings.camera =
-        "No camera image. Allow the camera and reload. Never aim by eye.";
+      throw Object.assign(new Error(CAMERA_ERROR), { name: "CameraError" });
     }
     this.notify(null);
   }
@@ -156,8 +154,8 @@ export class Finder {
 
   /** Shows a message at the edge of the camera image, or a lasting warning. */
   notify(message) {
-    const { camera, compass, test } = this.#warnings;
-    this.#ui.notice.textContent = message ?? camera ?? compass ?? test ?? "";
+    const { compass, test } = this.#warnings;
+    this.#ui.notice.textContent = message ?? compass ?? test ?? "";
   }
 
   /** The accuracy test has its own lasting problem: nothing to compare. */
@@ -192,8 +190,9 @@ export class Finder {
       .some(({ compass }) => compass !== null);
     this.#warnings.compass = hasCompass
       ? null
-      : "No compass, so you will get a circle, not a point.";
+      : "No compass found. You will get a circle, not a point.";
     if (hasCompass) {
+      ui.stepLabel.textContent = "Step 1 of 3";
       ui.crosshair.classList.add("is-levelling");
       sensor.expectPose("flat");
       await this.#waitUntilFlat(step);
@@ -206,6 +205,7 @@ export class Finder {
         sensor.getSamplesSince(this.#northTime - WINDOW_MS),
       );
       const error = this.#compassError;
+      this.#northError = error || null;
       if (error > MAX_COMPASS_ERROR) {
         this.#warnings.compass =
           `Compass off by up to ${error}°. Expect a wrong position.`;
@@ -236,6 +236,7 @@ export class Finder {
     this.#step += 1;
     const step = this.#step;
     ui.crosshair.classList.remove("is-levelling");
+    ui.stepLabel.textContent = "Step 2 of 3";
     this.#device.sensor.expectPose("aim");
     let isRaised = false;
     while (step === this.#step) {
@@ -245,7 +246,7 @@ export class Finder {
       ui.measure.disabled = !isRaised;
       this.#setStatus(
         isRaised
-          ? "Sun in the circle? Tap Measure."
+          ? "Sun inside the ring? Tap Measure."
           : `${this.#north ? "North found. " : ""}Raise it and aim at the sun.`,
       );
       await wait(POSE_CHECK_MS);
@@ -270,7 +271,7 @@ export class Finder {
         // This movement lets iOS calibrate the compass.
         this.#setStatus(
           "Compass disturbed. Move the phone in a figure 8.",
-          `It may be off by ${error}°. Go away from metal and magnets.`,
+          `It may be off by ${error}°. Move away from metal and magnets.`,
         );
       } else if (!this.#isFlat()) {
         flatSince = null;
@@ -336,7 +337,7 @@ export class Finder {
     this.#stopRing();
 
     if (samples.length < MIN_SAMPLES) {
-      this.retry("Not enough sensor data. Please measure again.");
+      this.retry("Too few sensor values. Please measure again.");
       return;
     }
     this.#onReading(
@@ -359,6 +360,7 @@ export class Finder {
       jitter: standardDeviation(altitudes),
       compass: north && wrapDirection(circularMean(directions) + north.offset),
       compassJitter: north && north.deviation,
+      compassError: north && this.#northError,
       directCompass:
         withCompass.length > 0
           ? circularMean(withCompass.map((sample) => sample.compass))

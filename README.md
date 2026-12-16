@@ -88,12 +88,12 @@ Karlsruhe).
 | Situation | What the app does |
 |---|---|
 | No motion sensors, access denied | Says so on the start screen and makes the demo the main button |
-| No camera | Keeps working, but warns not to aim by eye |
+| No camera | Stays on the start screen and offers to try again, because nobody should aim by eye |
 | No compass | Announces before the measurement that the result will be a circle, not a point |
-| iOS reports a compass error above 25° | Asks to move away from metal and calibrate. After 15 seconds it goes on, with a lasting warning. The limit is provisional. |
+| iOS reports a compass error above 25° | Asks to move away from metal and calibrate. After 15 seconds it goes on, with a lasting warning. The result is marked as rough, its margin of error grows and "Aim again" becomes the main button. The limit is provisional. |
 | Phone not flat | The bubble leaves the ring of the spirit level, after six seconds a hint appears |
 | Shaky, sun too low or too high | Gives the reason. The compass reading stays valid for one minute, so only aiming is repeated. |
-| Several matching places | Says how many there are and lets the user switch between them |
+| Several matching places | Says how many there are, shows the others as faint pins and lets the user switch. The real location picks the nearest one. |
 | No map, no location | Gives the reason at the edge of the map, the result stays visible |
 
 ## Design review
@@ -103,6 +103,20 @@ wording) and three playing first-time users. The main changes: larger instructio
 level that shows a tilted phone, the name of the place instead of coordinates as headline, a softer margin of error,
 working back navigation, a two-column layout on laptops, and better support for screen readers and keyboards. This does
 not replace the test with real people (NF-20 in the requirements), which is still to come.
+
+A second review with three agents followed, this time with a structured design critique: flows, motion and visual
+consistency. It led to these changes:
+
+- **Flows:** a back arrow on the result, "Show my last result" on the start screen, a way out of the demo, a step
+  counter in the viewfinder, and "Aim again" as the main button whenever GPS would not help.
+- **Instrument:** the compass rose got a brass band with engraved degrees like the crosshair, and all pointers share one
+  style. The city named in the headline is always labelled on the map.
+- **Motion:** screens fade in, the guide rises and sinks away, buttons give way when pressed, waiting buttons breathe,
+  late notices fade in, the GPS pin drops in, and the arm of the emblem swings once. Durations are 150, 280 and 900 ms.
+  Only opacity and transform change, so the camera image stays smooth. With reduced motion, only fading remains. Nothing
+  moves while aiming, and the instruction text never animates, so it can be read at once.
+- **Texts:** one name per thing (the crosshair is the "ring", the line on the map the "circle"), and every error says
+  what happened and what to do.
 
 ## Running the app
 

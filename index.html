@@ -18,7 +18,7 @@
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
-    <main id="intro" class="intro">
+    <main id="intro" class="intro is-entering">
       <button
         class="tool intro__help"
         type="button"
@@ -56,15 +56,19 @@
           <li data-test-only hidden>Compare with the real sun.</li>
         </ol>
         <p class="warning">
-          <strong>Never look directly at the sun.</strong> Watch the screen only
-          and point the camera at the sun just briefly.
+          <strong>Never look directly at the sun.</strong> Look only at the
+          screen, and point the camera at the sun just briefly.
         </p>
         <p id="introStatus" class="hint" role="status">
-          Please allow motion (to measure the tilt) and camera (to see the
-          sun). Nothing is recorded, all data stays on your device.
+          Your phone will ask for motion and camera. Motion measures the tilt,
+          the camera shows the sun. Nothing leaves your device.
         </p>
         <button id="start" class="button" type="button">Start</button>
+        <button id="lastResult" class="link" type="button" hidden>
+          Show my last result
+        </button>
         <a id="demoLink" class="link" href="?demo=start">No phone? Try the demo</a>
+        <a class="link" href="./" data-demo-only hidden>Use my phone instead</a>
       </div>
     </main>
 
@@ -75,26 +79,29 @@
         <!-- Replaces the crosshair while the phone lies flat. The marks are
              dashes: pathLength makes one unit of the circle one degree. -->
         <svg class="rose" viewBox="-104 -104 208 208" aria-hidden="true">
+          <!-- Outside the turning group, so the light on the brass stays. -->
+          <circle class="rose__rim" r="99" />
+          <circle class="rose__band-outline" r="91" />
+          <circle class="rose__band" r="91" stroke="url(#brass)" />
           <g id="rose">
-            <circle class="rose__rim" r="99" />
             <circle class="rose__marks" r="94" pathLength="360" />
             <circle class="rose__marks--large" r="91" pathLength="360" />
-            <path class="rose__north" d="M-8 -82L0 -99L8 -82Z" />
+            <path class="rose__needle" d="M-8 -82L0 -99L8 -82Z" />
             <g class="rose__letters">
-              <text class="rose__north" y="-72">N</text>
-              <text x="72">E</text>
-              <text y="72">S</text>
-              <text x="-72">W</text>
+              <text class="rose__north" y="-68">N</text>
+              <text x="68">E</text>
+              <text y="68">S</text>
+              <text x="-68">W</text>
             </g>
           </g>
-          <path class="rose__pointer" d="M-6 -104H6L0 -92Z" />
+          <path class="rose__pointer" d="M-6 -103H6L0 -91Z" />
         </svg>
 
         <!-- Brass ring like the limb of a sextant. Dark outlines keep it
              visible against a bright sky. The centre stays free for the sun. -->
         <svg
           id="crosshair"
-          class="crosshair"
+          class="crosshair is-levelling"
           viewBox="-80 -80 160 160"
           aria-hidden="true"
         >
@@ -152,6 +159,7 @@
               <span id="directionError"></span>
             </p>
           </div>
+          <p id="stepLabel" class="result__label"></p>
           <p
             id="status"
             class="instruction"
@@ -182,6 +190,11 @@
           aria-label="Globe with your position. Arrow keys move it, plus and minus zoom."
         ></canvas>
         <div class="view__top">
+          <button id="leaveChart" class="tool" type="button" aria-label="Back">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7l7 7" />
+            </svg>
+          </button>
           <p class="badge" data-demo-only hidden>Demo, simulated data</p>
         </div>
         <div class="map-tools">
@@ -231,7 +244,7 @@
           <h2 id="chartTitle" class="result__value" tabindex="-1"></h2>
           <p id="chartHint" class="hint result__details"></p>
         </div>
-        <div class="controls__buttons">
+        <div id="chartButtons" class="controls__buttons">
           <button id="reveal" class="button" type="button">Reveal GPS</button>
           <button
             id="otherPlace"
@@ -410,41 +423,41 @@
 
       <section class="guide__section">
         <h3>How accurate is it?</h3>
-        <svg
-          class="errors"
-          viewBox="0 0 320 130"
-          role="img"
-          aria-label="The margin of error is long along the circle and narrow across it. The pin marks its centre."
-        >
-          <path class="errors__circle" d="M6 92Q160 34 314 64" />
-          <ellipse
-            class="errors__area"
-            cx="160"
-            cy="61"
-            rx="112"
-            ry="24"
-            transform="rotate(-5 160 61)"
-          />
-          <ellipse
-            class="errors__area"
-            cx="160"
-            cy="61"
-            rx="56"
-            ry="12"
-            transform="rotate(-5 160 61)"
-          />
-          <path
-            class="errors__pin"
-            d="M160 61L149.3 42.5A12 12 0 1 1 170.7 42.5Z"
-          />
-          <circle class="errors__pin-hole" cx="160" cy="37" r="4" />
-          <text x="246" y="22">height</text>
-          <text x="160" y="118" text-anchor="middle">compass</text>
-          <path
-            class="errors__arrows"
-            d="M236 10V30M232 26l4 5l4-5M232 15l4-5l4 5M98 113H58M62 109l-5 4l5 4M222 113H262M258 109l5 4l-5 4"
-          />
-        </svg>
+        <figure class="figure">
+          <svg
+            class="errors"
+            viewBox="0 0 320 130"
+            role="img"
+            aria-label="The margin of error is long along the circle and narrow across it. The pin marks its centre."
+          >
+            <defs>
+              <radialGradient id="errorGlow">
+                <stop class="errors__glow" offset="0" />
+                <stop class="errors__glow errors__glow--edge" offset="1" />
+              </radialGradient>
+            </defs>
+            <path class="errors__circle" d="M6 92Q160 34 314 64" />
+            <ellipse
+              class="errors__area"
+              cx="160"
+              cy="61"
+              rx="118"
+              ry="26"
+              transform="rotate(-5 160 61)"
+            />
+            <path
+              class="errors__pin"
+              d="M160 61L149.3 42.5A12 12 0 1 1 170.7 42.5Z"
+            />
+            <circle class="errors__pin-hole" cx="160" cy="37" r="4" />
+            <text x="246" y="22">height</text>
+            <text x="160" y="118" text-anchor="middle">compass</text>
+            <path
+              class="errors__arrows"
+              d="M236 10V30M232 26l4 5l4-5M232 15l4-5l4 5M98 113H58M62 109l-5 4l5 4M222 113H262M258 109l5 4l-5 4"
+            />
+          </svg>
+        </figure>
         <p>
           One degree of error in the height makes the circle
           <strong id="heightEffect"></strong> too big or too small. One degree

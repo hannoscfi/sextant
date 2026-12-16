@@ -16,6 +16,7 @@ import {
   formatDistance,
   formatPlace,
 } from "./format.js";
+import { MAX_COMPASS_ERROR } from "./compass.js";
 import { getBearing, getDistance } from "./geo.js";
 import { GlobeMap } from "./map.js";
 import { getSubsolarPoint } from "./solar.js";
@@ -36,7 +37,7 @@ const PIN_LABELS = { fix: "Calculated", gps: "Real (GPS)" };
 /** Reasons why the browser did not deliver a location, by error code. */
 const LOCATION_ERRORS = {
   1: "Location is blocked. Allow it for this website in the settings.",
-  3: "No GPS signal yet. Please try again.",
+  3: "No GPS signal yet. Try again, ideally outside.",
 };
 
 /** How long the whole globe is shown before flying to the position. */
@@ -144,11 +145,25 @@ export class Chart {
     return place ? { sighting: this.#sighting, place } : null;
   }
 
+  /** iOS reported a disturbed compass when it was read. */
+  get #isRough() {
+    return (this.#sighting.compassError ?? 0) > MAX_COMPASS_ERROR;
+  }
+
+  /**
+   * A disturbed compass makes its error larger than usual. iOS reports the
+   * largest likely error, which is taken as two standard deviations.
+   */
+  get #errors() {
+    const compass = this.#isRough
+      ? this.#sighting.compassError / 2
+      : MEASUREMENT_ERRORS.compass;
+    return { ...MEASUREMENT_ERRORS, compass };
+  }
+
   get #area() {
     const [place] = this.#places;
-    return (
-      place && getUncertaintyArea(this.#sighting, place, MEASUREMENT_ERRORS)
-    );
+    return place && getUncertaintyArea(this.#sighting, place, this.#errors);
   }
 
   /** Shows the area first. After the reveal, only the two places matter. */
@@ -178,23 +193,30 @@ export class Chart {
     const { reveal, chartTitle } = this.#ui;
     const session = this.#session;
     reveal.disabled = true;
-    this.notify("Requesting your real location …");
+    reveal.setAttribute("aria-busy", "true");
+    this.notify("Asking for your location …");
     try {
       const gps = await this.#device.locate();
       if (session !== this.#session) {
         return;
       }
       this.#gps = gps;
+      // Of several matching places, the real location tells the right one.
+      this.#places.sort(
+        (a, b) => getDistance(a, gps) - getDistance(b, gps),
+      );
       this.notify("");
       this.#update();
       this.#fitView();
       chartTitle.focus({ preventScroll: true });
     } catch (error) {
       this.notify(
-        LOCATION_ERRORS[error.code] ?? "Your location is not available.",
+        LOCATION_ERRORS[error.code] ??
+          "Your location is not available. Try again outside.",
       );
     } finally {
       reveal.disabled = false;
+      reveal.setAttribute("aria-busy", "false");
     }
   }
 
@@ -203,14 +225,22 @@ export class Chart {
     if (!this.#sighting) {
       return;
     }
-    const [place] = this.#places;
+    const [place, ...others] = this.#places;
+    const gps = this.#gps;
     this.#map.setContent({
       sun: getSubsolarPoint(this.#sighting.date),
       circle: getCircleOfPosition(this.#sighting),
       fix: place ?? null,
+      // Before the reveal, the other matching places are shown as well.
+      others: gps ? [] : others,
       area: this.#area ?? null,
-      gps: this.#gps,
+      gps,
       labels: PIN_LABELS,
+      // The cities named in the texts are always shown on the map.
+      cities: [place, gps]
+        .filter(Boolean)
+        .map((spot) => findNearestCity(this.#cities, spot))
+        .filter(Boolean),
     });
 
     const ui = this.#ui;
@@ -221,13 +251,20 @@ export class Chart {
     ui.chartTitle.textContent = title;
     ui.chartHint.textContent = hint;
     ui.legendArea.hidden = !place;
-    ui.reveal.hidden = this.#gps !== null;
-    ui.revealNote.hidden = this.#gps !== null;
-    ui.otherPlace.hidden = this.#places.length < 2 || this.#gps !== null;
+    ui.reveal.hidden = gps !== null;
+    ui.revealNote.hidden = gps !== null;
+    ui.otherPlace.hidden = others.length === 0 || gps !== null;
+
+    // Aiming again is the main action once GPS has nothing more to add.
+    const isContradictory = !place && this.#sighting.compass !== null;
+    const isAimMain = gps !== null || this.#isRough || isContradictory;
+    ui.chartButtons.classList.toggle("is-aim-first", isAimMain);
+    ui.reveal.classList.toggle("button--quiet", isAimMain);
+    ui.aimAgain.classList.toggle("button--quiet", !isAimMain);
   }
 
   #getUncertainty(place) {
-    return getUncertainty(this.#sighting, place, MEASUREMENT_ERRORS);
+    return getUncertainty(this.#sighting, place, this.#errors);
   }
 
   /** Texts as label, title and hint. Line breaks in the hint are shown. */
@@ -237,8 +274,8 @@ export class Chart {
         "No exact position",
         "On this circle",
         this.#sighting.compass === null
-          ? "Without a compass, the sun only gives the circle."
-          : "Height and direction of the sun do not match. Please aim again.",
+          ? "Without a compass, the sun only gives this circle."
+          : "Height and direction of the sun do not fit. Please aim again.",
       ];
     }
     const count = this.#places.length;
@@ -246,12 +283,18 @@ export class Chart {
     const position = formatPlace(place);
     const margin = `±\u00a0${formatDistance(this.#getUncertainty(place))}`;
     const details = [city?.country, city && position, margin];
+    const rough = "The compass was disturbed. Aim again outside.";
+    let label = "Your calculated position";
+    if (this.#isRough) {
+      label = "Rough position";
+    } else if (count > 1) {
+      label = `1 of ${count} matching places`;
+    }
     return [
-      count > 1
-        ? `One of ${count} matching places`
-        : "Your calculated position",
+      label,
       city ? `Near ${city.name}` : position,
-      `${details.filter(Boolean).join(" · ")}\n${this.#describeSun(place)}`,
+      `${details.filter(Boolean).join(" · ")}\n` +
+        (this.#isRough ? rough : this.#describeSun(place)),
     ];
   }
 
@@ -282,7 +325,7 @@ export class Chart {
     const verdict =
       distance <= this.#getUncertainty(place)
         ? "As close as expected without GPS."
-        : "Farther than expected. Magnets or metal nearby?";
+        : "Farther than expected. Was there metal nearby?";
     return [
       "Calculated and real position",
       `${formatDistance(distance)} apart`,

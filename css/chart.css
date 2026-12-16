@@ -71,8 +71,18 @@
   content: "";
 }
 
+/* Dashes on a dark halo, as on the map. */
 .legend__line::before {
-  border-top: 3px dashed var(--map-line);
+  height: 4px;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(
+        90deg,
+        var(--map-line) 0 0.375rem,
+        transparent 0 0.625rem
+      )
+      center / 100% 2px no-repeat,
+    var(--map-line-halo);
 }
 
 .legend__area::before {

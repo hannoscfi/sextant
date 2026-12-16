@@ -33,6 +33,11 @@ const SMALL_ISLAND = 0.004;
 /** Pixels that an arrow key moves the map. */
 const KEY_STEP = 60;
 
+/** The real location drops in from this height in pixels, for so long. */
+const ARRIVAL = { lift: 16, ms: 280 };
+/** Other matching places are drawn this faint. */
+const OTHER_ALPHA = 0.5;
+
 /** Pin, in pixels relative to its tip. */
 const PIN = { head: -24, radius: 12, top: -36 };
 const LABEL = {
@@ -92,6 +97,9 @@ export class GlobeMap {
   #pointers = new Map();
   #isDrawingPlanned = false;
   #flight = 0;
+  /** When the real location appeared, for its short arrival. */
+  #gpsTime = 0;
+  #calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   #onMove;
 
   /**
@@ -128,6 +136,7 @@ export class GlobeMap {
       "halo",
       "line",
       "line-edge",
+      "line-halo",
       "area",
       "fix",
       "gps",
@@ -144,7 +153,9 @@ export class GlobeMap {
     this.#canvas.width = Math.round(this.#width * ratio);
     this.#canvas.height = Math.round(this.#height * ratio);
     this.#context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    this.#planDrawing();
+    // Resizing has cleared the canvas. Waiting for the next frame would
+    // leave it empty for one frame, which looks like a blink.
+    this.#draw();
   }
 
   /** @param {object} world Result of loadWorld() */
@@ -165,11 +176,19 @@ export class GlobeMap {
    * @param {Place} content.sun Subsolar point
    * @param {Place[]} content.circle Circle of position
    * @param {?Place} content.fix Calculated position
+   * @param {Place[]} [content.others] Other places that match as well
    * @param {?Place[]} content.area Uncertainty area
    * @param {?Place} content.gps Real location
    * @param {{fix: string, gps: string}} content.labels Names of the pins
+   * @param {{name: string}[]} [content.cities] Places named in the texts.
+   *   They are always labelled, even close to a pin.
    */
-  setContent({ sun, circle, fix, area, gps, labels }) {
+  setContent(content) {
+    const { sun, circle, fix, area, gps, labels } = content;
+    const { others = [], cities = [] } = content;
+    if (gps && !this.#content?.gps) {
+      this.#gpsTime = performance.now();
+    }
     const nightCenter = getDestination(sun, 0, 180);
     const night = Array.from({ length: 181 }, (_, index) =>
       getDestination(nightCenter, 360 - index * 2, 90),
@@ -185,7 +204,9 @@ export class GlobeMap {
       area:
         outline &&
         AREA_LAYERS.map((share) => shrink(outline, center, share)),
+      others: toPoints(others),
       gps: gps && toPoints([gps])[0],
+      cities: cities.map((city) => ({ ...city, vector: toPoints([city])[0] })),
     };
     this.#planDrawing();
   }
@@ -235,9 +256,7 @@ export class GlobeMap {
     const start = { ...this.#view };
     const turn = wrapDegrees(target.longitude - start.longitude);
     const startTime = performance.now();
-    const prefersCalm = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const prefersCalm = this.#calm.matches;
 
     const step = () => {
       // Another flight or the user has taken over.
@@ -381,7 +400,9 @@ export class GlobeMap {
       this.#drawLine(line, colors["grid-land"], 1);
     }
     if (this.#content) {
-      const { sun, night, circle, fix, area, gps, labels } = this.#content;
+      const { sun, night, circle, fix, others, area, gps, labels, cities } =
+        this.#content;
+      const arrival = this.#getArrival();
       this.#fillAreas([projectAll(night)], colors.night);
       if (area) {
         for (const layer of area) {
@@ -389,35 +410,65 @@ export class GlobeMap {
         }
       }
       // Dark below bright, so the line stands out on land and on the sea.
+      // A light halo is enough, the line must not outweigh the pins.
       const line = projectAll(circle);
-      this.#drawLine(line, colors["line-edge"], 5);
+      this.#drawLine(line, colors["line-halo"], 4);
       this.#drawLine(line, colors.line, 2.5, [10, 7]);
       const pins = [
+        ...others.map((place) => ({
+          place,
+          color: colors.fix,
+          alpha: OTHER_ALPHA,
+        })),
         { place: fix, label: labels.fix, color: colors.fix },
-        { place: gps, label: labels.gps, color: colors.gps },
+        {
+          place: gps,
+          label: labels.gps,
+          color: colors.gps,
+          alpha: arrival,
+          isArriving: true,
+        },
       ]
         .filter(({ place }) => place)
         .map((pin) => ({ ...pin, point: project(pin.place) }));
       const pinLabels = this.#placeLabels(pins);
-      this.#drawCities(project, [
-        ...pins.map(({ point }) => this.#getMarkerBox(point)),
-        this.#getMarkerBox(project(sun)),
-        ...pinLabels.map(({ box }) => box),
-      ]);
+      this.#drawCities(
+        project,
+        [
+          ...pins.map(({ point }) => this.#getMarkerBox(point)),
+          this.#getMarkerBox(project(sun)),
+        ],
+        pinLabels.map(({ box }) => box),
+        cities,
+      );
       if (fix && gps) {
         const distance = [project(fix), project(gps)];
+        context.globalAlpha = arrival;
         this.#drawLine(distance, colors.halo, 5);
         this.#drawLine(distance, colors.gps, 3, [6, 5]);
+        context.globalAlpha = 1;
       }
       this.#drawSun(project(sun));
-      for (const { point, color } of pins) {
-        this.#drawPin(point, color);
+      for (const { point, color, alpha = 1, isArriving } of pins) {
+        const lift = isArriving ? ARRIVAL.lift * (1 - arrival) ** 2 : 0;
+        this.#drawPin(point, color, alpha, lift);
       }
       this.#drawLabels(pinLabels);
+      if (arrival < 1) {
+        this.#planDrawing();
+      }
     } else {
-      this.#drawCities(project, []);
+      this.#drawCities(project, [], [], []);
     }
     context.restore();
+  }
+
+  /** Share from 0 to 1 of the short arrival of the real location. */
+  #getArrival() {
+    if (this.#calm.matches) {
+      return 1;
+    }
+    return Math.min(1, (performance.now() - this.#gpsTime) / ARRIVAL.ms);
   }
 
   #getGrid() {
@@ -580,46 +631,87 @@ export class GlobeMap {
   }
 
   /**
-   * Important cities first. Names are left out if they do not fit on screen or
-   * would overlap each other, a marker or the controls.
+   * Cities named in the texts first, then the important ones. Names are left
+   * out if they do not fit on screen or would overlap each other, a marker or
+   * the controls. A named city only has to avoid labels and controls.
    */
-  #drawCities(project, markerBoxes) {
+  #drawCities(project, markerBoxes, labelBoxes, named) {
     const context = this.#context;
-    const radius = this.#radius;
     const maxRank = Math.log2(this.#view.zoom) * 1.8 - 1;
-    const taken = [...markerBoxes, ...this.#getCoveredBoxes()];
-    context.font = "13px Georgia, serif";
+    const covered = [...labelBoxes, ...this.#getCoveredBoxes()];
+    const taken = [...markerBoxes, ...covered];
     context.textBaseline = "middle";
     context.lineWidth = 3;
 
+    context.font = "600 13px Georgia, serif";
+    const sides = ["right", "left", "below"];
+    const drawn = new Set();
+    for (const { name, vector } of named) {
+      const point = project(vector);
+      const box =
+        this.#drawCity(point, name, taken, sides) ??
+        this.#drawCity(point, name, covered, sides);
+      if (box) {
+        drawn.add(name);
+        taken.push(box);
+        covered.push(box);
+      }
+    }
+    context.font = "13px Georgia, serif";
     for (const { name, rank, vector } of this.#world.cities) {
       if (rank > maxRank) {
         break;
       }
-      const [px, py, depth] = project(vector);
-      const [x, y] = [px * radius, -py * radius];
-      const isOnScreen =
-        Math.abs(x) < this.#width / 2 && Math.abs(y) < this.#height / 2;
-      if (depth < 0.1 || !isOnScreen) {
-        continue;
+      const box =
+        !drawn.has(name) &&
+        this.#drawCity(project(vector), name, taken, ["right"]);
+      if (box) {
+        taken.push(box);
       }
-      const { width } = context.measureText(name);
-      const box = [x - 4, y - 9, x + 10 + width, y + 9];
-      if (box[2] > this.#width / 2) {
-        continue;
-      }
-      if (taken.some((other) => isOverlapping(box, other))) {
-        continue;
-      }
-      taken.push(box);
-      context.beginPath();
-      context.arc(x, y, 2.5, 0, 2 * Math.PI);
-      context.fillStyle = this.#colors.label;
-      context.fill();
-      context.strokeStyle = this.#colors.halo;
-      context.strokeText(name, x + 7, y);
-      context.fillText(name, x + 7, y);
     }
+  }
+
+  /**
+   * Draws a city and its name on the first side where the name fits.
+   * @param {Array<number[]>} taken Boxes to avoid
+   * @returns {?number[]} Box of the name, null if it did not fit anywhere
+   */
+  #drawCity([px, py, depth], name, taken, sides) {
+    const context = this.#context;
+    const [x, y] = [px * this.#radius, -py * this.#radius];
+    const [halfWidth, halfHeight] = [this.#width / 2, this.#height / 2];
+    if (depth < 0.1 || Math.abs(x) >= halfWidth || Math.abs(y) >= halfHeight) {
+      return null;
+    }
+    const { width } = context.measureText(name);
+    const places = {
+      right: { box: [x - 4, y - 9, x + 10 + width, y + 9], at: [x + 7, y] },
+      left: { box: [x - 10 - width, y - 9, x + 4, y + 9], at: [x - 7, y] },
+      below: {
+        box: [x - width / 2 - 2, y - 4, x + width / 2 + 2, y + 22],
+        at: [x, y + 13],
+      },
+    };
+    const side = sides.find((key) => {
+      const { box } = places[key];
+      const isInside =
+        box[0] > -halfWidth && box[2] < halfWidth && box[3] < halfHeight;
+      return isInside && !taken.some((other) => isOverlapping(box, other));
+    });
+    if (!side) {
+      return null;
+    }
+    const { box, at } = places[side];
+    context.beginPath();
+    context.arc(x, y, 2.5, 0, 2 * Math.PI);
+    context.fillStyle = this.#colors.label;
+    context.fill();
+    context.textAlign = { right: "left", left: "right", below: "center" }[side];
+    context.strokeStyle = this.#colors.halo;
+    context.strokeText(name, ...at);
+    context.fillText(name, ...at);
+    context.textAlign = "start";
+    return box;
   }
 
   /** Moves the origin to a marker and calls the function that draws it. */
@@ -664,8 +756,10 @@ export class GlobeMap {
    * Pin whose tip marks the place. Calculated and real position look the same
    * except for colour and label, because both are the same kind of thing.
    */
-  #drawPin(point, color) {
+  #drawPin(point, color, alpha = 1, lift = 0) {
     this.#drawMarker(point, (context) => {
+      context.globalAlpha = alpha;
+      context.translate(0, -lift);
       context.beginPath();
       context.arc(0, PIN.head, PIN.radius, Math.PI * 0.85, Math.PI * 0.15);
       context.lineTo(0, 0);
@@ -691,7 +785,7 @@ export class GlobeMap {
     context.font = LABEL.font;
     const labels = pins
       .filter(({ point, label }) => label && point[2] >= 0)
-      .map(({ point, label, color }) => {
+      .map(({ point, label, color, alpha = 1 }) => {
         const [x, y] = [point[0] * this.#radius, -point[1] * this.#radius];
         const width = context.measureText(label).width + 2 * LABEL.padding;
         const getBox = (left, top) =>
@@ -703,6 +797,7 @@ export class GlobeMap {
         return {
           label,
           color,
+          alpha,
           x,
           pin,
           box: getBox(x - width / 2, isCut ? y + LABEL.gap : above),
@@ -730,8 +825,9 @@ export class GlobeMap {
     context.font = LABEL.font;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    for (const { label, color, box } of labels) {
+    for (const { label, color, alpha, box } of labels) {
       const [left, top, right, bottom] = box;
+      context.globalAlpha = alpha;
       context.beginPath();
       context.roundRect(
         left,
@@ -748,6 +844,7 @@ export class GlobeMap {
       context.fillStyle = this.#colors.halo;
       context.fillText(label, (left + right) / 2, (top + bottom) / 2 + 0.5);
     }
+    context.globalAlpha = 1;
     context.textAlign = "start";
   }
 }

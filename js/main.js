@@ -15,6 +15,9 @@ import { createDevice } from "./device.js";
 import { Finder } from "./finder.js";
 import { Guide } from "./guide.js";
 
+/** Longest exit animation of the guide, in case it never reports its end. */
+const GUIDE_EXIT_MS = 400;
+
 /** Limits for usable sightings, in degrees (F-14 in docs/REQUIREMENTS.md). */
 const MAX_JITTER = 0.5;
 const MIN_ALTITUDE = 5;
@@ -44,21 +47,27 @@ let current = "intro";
 /** Explains why a reading cannot be used, or returns null if it can. */
 function getRejection({ altitude, jitter }) {
   if (jitter > MAX_JITTER) {
-    return "Too shaky. Use both hands and try again.";
+    return "Too shaky. Hold it with both hands and try again.";
   }
   if (altitude < MIN_ALTITUDE) {
-    return "Below 5°. Aim at the sun, or wait until it is higher.";
+    return "Too low. Aim at the sun itself, it must be 5° high or more.";
   }
   return altitude > MAX_ALTITUDE
-    ? "The sun is too high right now. Try again in an hour."
+    ? "The sun is almost overhead. Try again in an hour."
     : null;
 }
 
-/** Shows a screen. The viewfinder needs finder.start() first. */
-function show(screen) {
+/**
+ * Shows a screen. The viewfinder needs finder.start() first.
+ * @param {boolean} isAnimated False after the swipe back on iOS, which has
+ *   already moved the page. A second animation would feel doubled.
+ */
+function show(screen, isAnimated = true) {
   const previous = current;
   current = screen;
+  ui[screen].classList.toggle("is-entering", isAnimated);
   ui.intro.hidden = screen !== "intro";
+  ui.lastResult.hidden = !chart.hasSighting;
   if (screen === "finder") {
     finder.open();
     ui.status.focus({ preventScroll: true });
@@ -106,8 +115,14 @@ function preferDemo() {
   }
 }
 
+/** Marks a button whose action takes a while. CSS lets it breathe. */
+function setBusy(button, isBusy) {
+  button.disabled = isBusy;
+  button.setAttribute("aria-busy", String(isBusy));
+}
+
 async function start() {
-  ui.start.disabled = true;
+  setBusy(ui.start, true);
   ui.introStatus.classList.remove("is-error");
   try {
     // First of all, because iOS only allows this request right after a tap.
@@ -122,17 +137,23 @@ async function start() {
       chart.preload();
     }
     ui.introStatus.textContent = introText;
+    ui.start.textContent = startText;
   } catch (error) {
     finder.close();
     ui.introStatus.textContent = error.message;
     ui.introStatus.classList.add("is-error");
-    preferDemo();
+    // Without a camera the phone still works, once it is allowed.
+    if (error.name === "CameraError") {
+      ui.start.textContent = "Try again";
+    } else {
+      preferDemo();
+    }
   }
-  ui.start.disabled = false;
+  setBusy(ui.start, false);
 }
 
 async function aimAgain() {
-  ui.aimAgain.disabled = true;
+  setBusy(ui.aimAgain, true);
   try {
     await finder.start();
     window.history.pushState({ screen: "finder", from: "chart" }, "");
@@ -140,13 +161,50 @@ async function aimAgain() {
   } catch (error) {
     chart.notify(error.message);
   }
-  ui.aimAgain.disabled = false;
+  setBusy(ui.aimAgain, false);
+}
+
+/** The result is kept until the page is reloaded. */
+function showLastResult() {
+  window.history.pushState({ screen: "chart" }, "");
+  show("chart");
+}
+
+function openGuide() {
+  window.history.pushState({ ...window.history.state, guide: true }, "");
+  ui.guide.classList.remove("is-closing");
+  ui.guide.classList.add("is-opening");
+  guide.open();
+}
+
+/**
+ * Lets the guide sink away and only then goes back. handleHistory() then
+ * closes it at once, so a swipe back never runs the animation twice.
+ */
+async function closeGuide() {
+  const { guide: dialog } = ui;
+  if (dialog.classList.contains("is-closing")) {
+    return;
+  }
+  dialog.classList.remove("is-opening");
+  dialog.classList.add("is-closing");
+  const animations = dialog.getAnimations({ subtree: true });
+  // Pages in the background do not animate, so the wait has an end.
+  await Promise.race([
+    Promise.allSettled(animations.map((animation) => animation.finished)),
+    new Promise((resolve) => setTimeout(resolve, GUIDE_EXIT_MS)),
+  ]);
+  // A swipe back may have closed it in the meantime.
+  if (dialog.open) {
+    window.history.back();
+  }
 }
 
 /** The address bar, a swipe or a back button has changed the history entry. */
-async function handleHistory({ state }) {
+async function handleHistory({ state, hasUAVisualTransition }) {
   if (!state?.guide) {
     ui.guide.close();
+    ui.guide.classList.remove("is-opening", "is-closing");
   } else if (!ui.guide.open) {
     guide.open();
   }
@@ -170,7 +228,7 @@ async function handleHistory({ state }) {
       return;
     }
   }
-  show(screen);
+  show(screen, hasUAVisualTransition !== true);
 }
 
 for (const node of document.querySelectorAll("[data-demo-only]")) {
@@ -183,34 +241,36 @@ for (const node of document.querySelectorAll("[data-app-only]")) {
   node.hidden = isTest;
 }
 for (const node of document.querySelectorAll("[data-open-guide]")) {
-  node.addEventListener("click", () => {
-    window.history.pushState({ ...window.history.state, guide: true }, "");
-    guide.open();
-  });
+  node.addEventListener("click", openGuide);
 }
 // Close button and Escape only go back. handleHistory() then closes the guide,
 // so history and screen cannot get out of step.
-ui.closeGuide.addEventListener("click", () => window.history.back());
+ui.closeGuide.addEventListener("click", closeGuide);
 ui.guide.addEventListener("cancel", (event) => {
   event.preventDefault();
-  window.history.back();
+  closeGuide();
 });
 ui.demoLink.hidden = isDemo;
 ui.start.addEventListener("click", start);
 ui.aimAgain.addEventListener("click", aimAgain);
+ui.lastResult.addEventListener("click", showLastResult);
 ui.leave.addEventListener("click", () => window.history.back());
+ui.leaveChart.addEventListener("click", () => window.history.back());
+// Safari only shows :active, the pressed state, if touches are listened to.
+document.body.addEventListener("touchstart", () => {}, { passive: true });
 window.addEventListener("popstate", handleHistory);
 
 if (isDemo) {
   ui.introStatus.textContent =
-    "The phone is simulated. It lies flat and raises itself.";
+    "The phone is simulated. It lies flat, then raises itself.";
   ui.start.textContent = "Start the demo";
 } else if (isLaptop && !isTest) {
   ui.introStatus.textContent =
-    "This needs a phone with motion sensors. The demo simulates one.";
+    "Sextant needs a phone with motion sensors. The demo simulates one.";
   preferDemo();
 }
 const introText = ui.introStatus.textContent;
+const startText = ui.start.textContent;
 
 // After a reload the old entry would not match the start screen any more.
 window.history.replaceState(null, "");
