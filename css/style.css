@@ -7,6 +7,7 @@
   --color-muted: #b4c1cd;
   --color-accent: #e0b15a;
   --color-accent-light: #f6dc9f;
+  --color-accent-dark: #a5752a;
   --color-on-accent: #1d1503;
   --color-outline: rgb(6 14 23 / 85%);
   --color-north: #e8796a;
@@ -433,12 +434,48 @@ h4 {
 
 .crosshair__outline {
   stroke: var(--color-outline);
+  stroke-width: 9;
+}
+
+.crosshair__ring {
   stroke-width: 6;
 }
 
-.crosshair__line {
+.brass__light {
+  stop-color: var(--color-accent-light);
+}
+
+.brass__middle {
+  stop-color: var(--color-accent);
+}
+
+.brass__dark {
+  stop-color: var(--color-accent-dark);
+}
+
+/* Engraved degrees, one every 10 degrees. */
+.crosshair__marks {
+  stroke: var(--color-on-accent);
+  stroke-dasharray: 1 9;
+  stroke-dashoffset: 0.5;
+  stroke-width: 3;
+}
+
+.crosshair__hairs-outline {
+  stroke: var(--color-outline);
+  stroke-width: 3.5;
+}
+
+.crosshair__hairs {
   stroke: var(--color-accent-light);
-  stroke-width: 2.5;
+  stroke-width: 1.75;
+}
+
+.crosshair__pointers {
+  fill: var(--color-accent-light);
+  stroke: var(--color-outline);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
 }
 
 /* Spirit level: the bubble only appears while the phone has to lie flat. */
@@ -470,7 +507,8 @@ h4 {
 }
 
 .crosshair__progress {
-  stroke: var(--color-accent);
+  /* Brighter than the brass ring next to it. */
+  stroke: var(--color-text);
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   stroke-width: 6;
@@ -672,6 +710,13 @@ h4 {
 
   .intro h1 {
     font-size: 2.25rem;
+  }
+}
+
+/* Very narrow phone: the pointers would touch the degree scale. */
+@media (max-width: 359px) {
+  .crosshair__pointers {
+    display: none;
   }
 }
 

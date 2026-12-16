@@ -90,25 +90,37 @@
           <path class="rose__pointer" d="M-6 -104H6L0 -92Z" />
         </svg>
 
-        <!-- Every line is drawn twice: dark outline below, brass on top. -->
+        <!-- Brass ring like the limb of a sextant. Dark outlines keep it
+             visible against a bright sky. The centre stays free for the sun. -->
         <svg
           id="crosshair"
           class="crosshair"
           viewBox="-80 -80 160 160"
           aria-hidden="true"
         >
-          <g class="crosshair__outline">
-            <circle r="42" />
+          <defs>
+            <linearGradient id="brass" x2="1" y2="1">
+              <stop class="brass__light" offset="0" />
+              <stop class="brass__middle" offset="0.45" />
+              <stop class="brass__dark" offset="0.75" />
+              <stop class="brass__middle" offset="1" />
+            </linearGradient>
+          </defs>
+          <circle class="crosshair__outline" r="44" />
+          <circle class="crosshair__ring" r="44" stroke="url(#brass)" />
+          <circle class="crosshair__marks" r="44" pathLength="360" />
+          <g class="crosshair__cross">
             <path
-              class="crosshair__cross"
-              d="M-76 0H-14M14 0H76M0 -76V-14M0 14V76"
+              class="crosshair__hairs-outline"
+              d="M-39 0H-13M13 0H39M0 -39V-13M0 13V39"
             />
-          </g>
-          <g class="crosshair__line">
-            <circle r="42" />
             <path
-              class="crosshair__cross"
-              d="M-76 0H-14M14 0H76M0 -76V-14M0 14V76"
+              class="crosshair__hairs"
+              d="M-39 0H-13M13 0H39M0 -39V-13M0 13V39"
+            />
+            <path
+              class="crosshair__pointers"
+              d="M-4.5 -78H4.5L0 -62ZM-4.5 78H4.5L0 62ZM-78 -4.5V4.5L-62 0ZM78 -4.5V4.5L62 0Z"
             />
           </g>
           <circle id="bubble" class="crosshair__bubble" r="11" />
