@@ -17,7 +17,7 @@ const DEG = Math.PI / 180;
 /** Zoom 1 fits the globe exactly into the shorter side. */
 const ZOOM = { min: 0.9, globe: 0.9, max: 60, step: 1.6 };
 /** Share of the view that is filled by the places to be shown. */
-const FILL_SHARE = 0.75;
+const FILL_SHARE = 0.7;
 const FLIGHT_MS = 1800;
 const ZOOM_MS = 250;
 /** Closer than this radius in degrees there are hardly any cities in view. */
@@ -27,6 +27,32 @@ const GRID_STEP = 10;
 const SMALL_ISLAND = 0.004;
 /** Pixels that an arrow key moves the map. */
 const KEY_STEP = 60;
+
+/** Pin, in pixels relative to its tip. */
+const PIN = { head: -24, radius: 12, top: -36 };
+const LABEL = {
+  font: "600 13px system-ui, sans-serif",
+  height: 22,
+  padding: 9,
+  gap: 5,
+};
+/** The uncertainty area is drawn in layers, which makes it fade outwards. */
+const AREA_LAYERS = [1, 0.8, 0.6, 0.4, 0.2];
+
+/** Boxes are given as left, top, right, bottom. */
+const isOverlapping = (a, b) =>
+  a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+
+/** Shrinks an outline on the globe towards a point inside. */
+function shrink(outline, center, share) {
+  return outline.map((vector) => {
+    const mixed = vector.map(
+      (value, axis) => center[axis] + (value - center[axis]) * share,
+    );
+    const length = Math.hypot(...mixed);
+    return mixed.map((value) => value / length);
+  });
+}
 
 const toPoints = (places) =>
   places.map(({ latitude, longitude }) => toVector(latitude, longitude));
@@ -92,6 +118,7 @@ export class GlobeMap {
       "line",
       "line-edge",
       "area",
+      "area-edge",
       "fix",
       "gps",
       "sun",
@@ -130,18 +157,24 @@ export class GlobeMap {
    * @param {?Place} content.fix Calculated position
    * @param {?Place[]} content.area Uncertainty area
    * @param {?Place} content.gps Real location
+   * @param {{fix: string, gps: string}} content.labels Names of the pins
    */
-  setContent({ sun, circle, fix, area, gps }) {
+  setContent({ sun, circle, fix, area, gps, labels }) {
     const nightCenter = getDestination(sun, 0, 180);
     const night = Array.from({ length: 181 }, (_, index) =>
       getDestination(nightCenter, 360 - index * 2, 90),
     );
+    const center = fix && toPoints([fix])[0];
+    const outline = area && orientOutline(toPoints([...area, area[0]]));
     this.#content = {
+      labels,
       sun: toPoints([sun])[0],
       night: toPoints(night),
       circle: toPoints(circle),
-      fix: fix && toPoints([fix])[0],
-      area: area && orientOutline(toPoints([...area, area[0]])),
+      fix: center,
+      area:
+        outline &&
+        AREA_LAYERS.map((share) => shrink(outline, center, share)),
       gps: gps && toPoints([gps])[0],
     };
     this.#planDrawing();
@@ -330,28 +363,38 @@ export class GlobeMap {
     }
     this.#drawLand(projectAll);
     if (this.#content) {
-      const { sun, night, circle, fix, area, gps } = this.#content;
+      const { sun, night, circle, fix, area, gps, labels } = this.#content;
       this.#fillAreas([projectAll(night)], colors.night);
       if (area) {
-        const outline = projectAll(area);
-        this.#fillAreas([outline], colors.area);
-        this.#drawLine(outline, colors.fix, 2);
+        for (const layer of area) {
+          this.#fillAreas([projectAll(layer)], colors.area);
+        }
+        this.#drawLine(projectAll(area[0]), colors["area-edge"], 1);
       }
       // Dark below bright, so the line stands out on land and on the sea.
       const line = projectAll(circle);
       this.#drawLine(line, colors["line-edge"], 5);
       this.#drawLine(line, colors.line, 2.5, [10, 7]);
-      this.#drawCities(project, [fix, gps, sun].filter(Boolean));
+      const pins = [
+        { place: fix, label: labels.fix, color: colors.fix },
+        { place: gps, label: labels.gps, color: colors.gps },
+      ]
+        .filter(({ place }) => place)
+        .map((pin) => ({ ...pin, point: project(pin.place) }));
+      const pinLabels = this.#placeLabels(pins);
+      this.#drawCities(project, [
+        ...pins.map(({ point }) => this.#getMarkerBox(point)),
+        this.#getMarkerBox(project(sun)),
+        ...pinLabels.map(({ box }) => box),
+      ]);
       if (fix && gps) {
         this.#drawLine([project(fix), project(gps)], colors.gps, 2, [3, 4]);
       }
       this.#drawSun(project(sun));
-      if (gps) {
-        this.#drawGps(project(gps));
+      for (const { point, color } of pins) {
+        this.#drawPin(point, color);
       }
-      if (fix) {
-        this.#drawFix(project(fix));
-      }
+      this.#drawLabels(pinLabels);
     } else {
       this.#drawCities(project, []);
     }
@@ -472,6 +515,12 @@ export class GlobeMap {
     context.setLineDash([]);
   }
 
+  /** Area covered by a pin or by the sun, with some distance. */
+  #getMarkerBox([px, py]) {
+    const [x, y] = [px * this.#radius, -py * this.#radius];
+    return [x - 18, y + PIN.top - 2, x + 18, y + 18];
+  }
+
   /** Areas covered by buttons and legend, relative to the centre. */
   #getCoveredBoxes() {
     const canvas = this.#canvas;
@@ -488,14 +537,10 @@ export class GlobeMap {
    * Important cities first. Names are left out if they do not fit on screen or
    * would overlap each other, a marker or the controls.
    */
-  #drawCities(project, markers) {
+  #drawCities(project, markerBoxes) {
     const context = this.#context;
     const radius = this.#radius;
     const maxRank = Math.log2(this.#view.zoom) * 1.8 - 1;
-    const markerBoxes = markers.map(project).map(([x, y]) => {
-      const [left, top] = [x * radius - 18, -y * radius - 28];
-      return [left, top, left + 36, top + 46];
-    });
     const taken = [...markerBoxes, ...this.#getCoveredBoxes()];
     context.font = "12px system-ui, sans-serif";
     context.textBaseline = "middle";
@@ -517,11 +562,7 @@ export class GlobeMap {
       if (box[2] > this.#width / 2) {
         continue;
       }
-      const isFree = taken.every(
-        ([left, top, right, bottom]) =>
-          box[0] > right || box[2] < left || box[1] > bottom || box[3] < top,
-      );
-      if (!isFree) {
+      if (taken.some((other) => isOverlapping(box, other))) {
         continue;
       }
       taken.push(box);
@@ -566,43 +607,94 @@ export class GlobeMap {
     });
   }
 
-  /** The same crosshair as in the viewfinder. */
-  #drawFix(point) {
-    this.#drawMarker(point, (context) => {
-      for (const [color, width] of [
-        [this.#colors.halo, 6],
-        [this.#colors.fix, 2.5],
-      ]) {
-        context.beginPath();
-        context.arc(0, 0, 9, 0, 2 * Math.PI);
-        for (const side of [-1, 1]) {
-          context.moveTo(side * 5, 0);
-          context.lineTo(side * 17, 0);
-          context.moveTo(0, side * 5);
-          context.lineTo(0, side * 17);
-        }
-        context.strokeStyle = color;
-        context.lineWidth = width;
-        context.stroke();
-      }
-    });
-  }
-
-  #drawGps(point) {
+  /**
+   * Pin whose tip marks the place. Calculated and real position look the same
+   * except for colour and label, because both are the same kind of thing.
+   */
+  #drawPin(point, color) {
     this.#drawMarker(point, (context) => {
       context.beginPath();
-      context.arc(0, -17, 9, Math.PI * 0.85, Math.PI * 0.15);
+      context.arc(0, PIN.head, PIN.radius, Math.PI * 0.85, Math.PI * 0.15);
       context.lineTo(0, 0);
       context.closePath();
-      context.fillStyle = this.#colors.gps;
+      context.fillStyle = color;
       context.strokeStyle = this.#colors.halo;
       context.lineWidth = 2;
       context.fill();
       context.stroke();
       context.beginPath();
-      context.arc(0, -17, 3, 0, 2 * Math.PI);
+      context.arc(0, PIN.head, 4, 0, 2 * Math.PI);
       context.fillStyle = this.#colors.halo;
       context.fill();
     });
+  }
+
+  /**
+   * Labels belong above their pins, or below if the edge is too close. If two
+   * pins are close together, their labels move to the left and right instead.
+   */
+  #placeLabels(pins) {
+    const context = this.#context;
+    context.font = LABEL.font;
+    const labels = pins
+      .filter(({ point, label }) => label && point[2] >= 0)
+      .map(({ point, label, color }) => {
+        const [x, y] = [point[0] * this.#radius, -point[1] * this.#radius];
+        const width = context.measureText(label).width + 2 * LABEL.padding;
+        const getBox = (left, top) =>
+          [left, top, left + width, top + LABEL.height];
+        const above = y + PIN.top - LABEL.gap - LABEL.height;
+        const isCut = above < -this.#height / 2;
+        const pin = [x - PIN.radius, y + PIN.top, x + PIN.radius, y];
+        const beside = y + PIN.head - LABEL.height / 2;
+        return {
+          label,
+          color,
+          x,
+          pin,
+          box: getBox(x - width / 2, isCut ? y + LABEL.gap : above),
+          left: getBox(pin[0] - LABEL.gap - width, beside),
+          right: getBox(pin[2] + LABEL.gap, beside),
+        };
+      })
+      .sort((a, b) => a.x - b.x);
+
+    const [first, second] = labels;
+    const isCrowded =
+      second &&
+      (isOverlapping(first.box, second.box) ||
+        isOverlapping(first.box, second.pin) ||
+        isOverlapping(first.pin, second.box));
+    if (isCrowded) {
+      first.box = first.left;
+      second.box = second.right;
+    }
+    return labels;
+  }
+
+  #drawLabels(labels) {
+    const context = this.#context;
+    context.font = LABEL.font;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    for (const { label, color, box } of labels) {
+      const [left, top, right, bottom] = box;
+      context.beginPath();
+      context.roundRect(
+        left,
+        top,
+        right - left,
+        bottom - top,
+        LABEL.height / 2,
+      );
+      context.fillStyle = color;
+      context.strokeStyle = this.#colors.halo;
+      context.lineWidth = 2;
+      context.stroke();
+      context.fill();
+      context.fillStyle = this.#colors.halo;
+      context.fillText(label, (left + right) / 2, (top + bottom) / 2 + 0.5);
+    }
+    context.textAlign = "start";
   }
 }

@@ -168,15 +168,15 @@
           </button>
         </div>
         <ul class="legend">
-          <li class="legend__line">Sun equally high</li>
-          <li id="legendArea" class="legend__area">You, 90 % sure</li>
-          <li id="legendGps" class="legend__gps" hidden>GPS</li>
+          <li class="legend__line">Same sun height</li>
+          <li id="legendArea" class="legend__area">Margin of error</li>
         </ul>
         <p id="mapNotice" class="view__notice" hidden></p>
       </div>
 
       <section class="controls" aria-label="Result">
         <div class="controls__message" role="status">
+          <p id="chartLabel" class="result__label"></p>
           <h2 id="chartTitle" class="result__value"></h2>
           <p id="chartHint" class="hint"></p>
         </div>
@@ -358,7 +358,7 @@
           class="errors"
           viewBox="0 0 320 130"
           role="img"
-          aria-label="The red area is long along the circle and narrow across it."
+          aria-label="The margin of error is long along the circle and narrow across it. The pin marks its centre."
         >
           <path class="errors__circle" d="M6 92Q160 34 314 64" />
           <ellipse
@@ -369,23 +369,36 @@
             ry="24"
             transform="rotate(-5 160 61)"
           />
-          <g class="errors__fix" transform="translate(160 61)">
-            <circle r="9" />
-            <path d="M-17 0H-5M5 0H17M0 -17V-5M0 5V17" />
-          </g>
-          <text x="160" y="22" text-anchor="middle">height</text>
+          <ellipse
+            class="errors__area"
+            cx="160"
+            cy="61"
+            rx="56"
+            ry="12"
+            transform="rotate(-5 160 61)"
+          />
+          <path
+            class="errors__pin"
+            d="M160 61L149.3 42.5A12 12 0 1 1 170.7 42.5Z"
+          />
+          <circle class="errors__pin-hole" cx="160" cy="37" r="4" />
+          <text x="246" y="22">height</text>
           <text x="160" y="118" text-anchor="middle">compass</text>
           <path
             class="errors__arrows"
-            d="M196 12V30M192 26l4 5l4-5M192 16l4-5l4 5M98 113H58M62 109l-5 4l5 4M222 113H262M258 109l5 4l-5 4"
+            d="M236 10V30M232 26l4 5l4-5M232 15l4-5l4 5M98 113H58M62 109l-5 4l5 4M222 113H262M258 109l5 4l-5 4"
           />
         </svg>
         <p>
           One degree of error in the height moves you by
           <strong id="heightEffect"></strong> across the circle. One degree of
           compass error moves you by about <strong id="compassEffect"></strong>
-          along it. Compasses are less precise, so the red area is long and
-          narrow. You are inside it in 9 of 10 cases.
+          along it.
+        </p>
+        <p>
+          The pin shows your calculated position, the most likely place. The
+          shaded area around it is the margin of error: in 9 of 10 cases, you
+          really are somewhere inside.
         </p>
       </section>
 

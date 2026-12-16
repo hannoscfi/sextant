@@ -67,12 +67,6 @@
 
 .legend__area::before {
   height: 0.75rem;
-  border: 2px solid var(--map-fix);
-  background: var(--map-halo);
-}
-
-.legend__gps::before {
-  height: 0.75rem;
   border-radius: 50%;
-  background: var(--map-gps);
+  background: radial-gradient(var(--map-fix), rgb(176 42 28 / 35%));
 }

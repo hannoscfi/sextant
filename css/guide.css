@@ -81,7 +81,8 @@
 
 .figure__globe {
   max-width: 18rem;
-  aspect-ratio: 1;
+  /* Higher than the globe, so that a pin at its edge is not cut off. */
+  aspect-ratio: 4 / 5;
 }
 
 .slider {
@@ -237,12 +238,16 @@
 }
 
 .errors__area {
-  fill: rgb(255 120 100 / 20%);
-  stroke: var(--color-error);
+  fill: rgb(232 121 106 / 25%);
 }
 
-.errors__fix {
-  stroke: var(--color-text);
+.errors__pin {
+  fill: var(--map-fix);
+  stroke: var(--map-halo);
+}
+
+.errors__pin-hole {
+  fill: var(--map-halo);
 }
 
 .errors__arrows {

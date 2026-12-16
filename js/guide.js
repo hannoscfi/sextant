@@ -142,6 +142,7 @@ export class Guide {
       fix: observer,
       area: null,
       gps: null,
+      labels: { fix: "You" },
     });
   }
 

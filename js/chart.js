@@ -25,6 +25,9 @@ import { findNearestCity, loadWorld } from "./world.js";
  */
 const MEASUREMENT_ERRORS = { altitude: 0.5, compass: 3 };
 
+/** Names of the pins on the map. */
+const PIN_LABELS = { fix: "Calculated", gps: "Real (GPS)" };
+
 /** How long the whole globe is shown before flying to the position. */
 const OVERVIEW_MS = 1400;
 
@@ -174,16 +177,17 @@ export class Chart {
       fix: place ?? null,
       area: this.#area ?? null,
       gps: this.#gps,
+      labels: PIN_LABELS,
     });
 
     const ui = this.#ui;
-    const [title, hint] = this.#gps
+    const [label, title, hint] = this.#gps
       ? this.#describeComparison(place)
       : this.#describePosition(place);
+    ui.chartLabel.textContent = label;
     ui.chartTitle.textContent = title;
     ui.chartHint.textContent = hint;
     ui.legendArea.hidden = !place;
-    ui.legendGps.hidden = !this.#gps;
     ui.reveal.hidden = this.#gps !== null;
     ui.otherPlace.hidden = this.#places.length < 2 || this.#gps !== null;
   }
@@ -195,6 +199,7 @@ export class Chart {
   #describePosition(place) {
     if (!place) {
       return [
+        "No exact position",
         "Somewhere on this line",
         this.#sighting.compass === null
           ? "Without a compass, the sun only reveals the line."
@@ -202,10 +207,12 @@ export class Chart {
       ];
     }
     const city = findNearestCity(this.#cities, place);
+    const margin = formatDistance(this.#getUncertainty(place));
     return [
+      "Your calculated position",
       formatPlace(place),
-      (city ? `Around ${city.name}, ${city.country}. ` : "") +
-        `90 % sure: within ${formatDistance(this.#getUncertainty(place))}.`,
+      (city ? `Near ${city.name}, ${city.country}. ` : "") +
+        `Margin of error: ${margin}.`,
     ];
   }
 
@@ -213,15 +220,17 @@ export class Chart {
     if (!place) {
       const distance = getDistanceToCircle(this.#sighting, this.#gps);
       return [
+        "Calculated line and real position",
         `${formatDistance(distance)} off the line`,
         "That is how far you are from the calculated line.",
       ];
     }
     const distance = getDistance(place, this.#gps);
     return [
-      `${formatDistance(distance)} off`,
+      "Calculated and real position",
+      `${formatDistance(distance)} apart`,
       distance <= this.#getUncertainty(place)
-        ? "As close as expected, using nothing but the sun."
+        ? "Within the margin of error, using nothing but the sun."
         : "Farther than expected. Magnets or metal nearby?",
     ];
   }

@@ -9,7 +9,6 @@
   --color-accent-light: #f6dc9f;
   --color-on-accent: #1d1503;
   --color-outline: rgb(6 14 23 / 85%);
-  --color-error: #e8796a;
 
   --map-sea: #24506f;
   --map-sea-deep: #10283d;
@@ -22,9 +21,11 @@
   --map-halo: #f3ead7;
   --map-line: #ffd34d;
   --map-line-edge: #3d2a05;
-  --map-area: rgb(156 31 20 / 22%);
-  --map-fix: #9c1f14;
-  --map-gps: #0b6e4f;
+  /* Painted several times on top of each other, so it gets darker inside. */
+  --map-area: rgb(176 42 28 / 10%);
+  --map-area-edge: rgb(156 31 20 / 45%);
+  --map-fix: #b02a1c;
+  --map-gps: #1b5fb8;
   --map-sun: #ffd34d;
 
   --font-display: Georgia, "Times New Roman", serif;
@@ -428,6 +429,10 @@ h4 {
 .result > p {
   display: grid;
   flex: 1;
+}
+
+.result__label {
+  color: var(--color-accent);
 }
 
 .result__value {
