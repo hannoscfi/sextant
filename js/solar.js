@@ -1,32 +1,29 @@
 /**
- * Sonnenstand: Wo steht die Sonne zu einem bestimmten Zeitpunkt?
+ * Solar position: where is the sun at a given moment?
  *
- * Verwendet die Näherungsformeln aus Jean Meeus, "Astronomical Algorithms"
- * (Kapitel 25). Ihr Fehler liegt bei etwa 0,01° und damit weit unter dem,
- * was ein Handysensor auflösen kann.
+ * Uses the approximation from Jean Meeus, "Astronomical Algorithms"
+ * (chapter 25). Its error is about 0.01°, far below what a phone sensor can
+ * resolve.
  *
- * Alle Winkel an den Modulgrenzen sind in Grad angegeben.
+ * All angles passed into or out of this module are in degrees.
  */
+
+import { getBearing, wrapDegrees } from "./geo.js";
 
 const DEG = Math.PI / 180;
 
-/** Bogenlänge eines Grads auf der Erdoberfläche in Kilometern. */
+/** Length of one degree on the earth's surface in kilometres. */
 export const KM_PER_DEGREE = 111.2;
 
 const sin = (degrees) => Math.sin(degrees * DEG);
 const cos = (degrees) => Math.cos(degrees * DEG);
 const tan = (degrees) => Math.tan(degrees * DEG);
 
-/** Bringt einen Winkel in den Bereich [-180, 180). */
-function wrapLongitude(degrees) {
-  return ((((degrees + 180) % 360) + 360) % 360) - 180;
-}
-
 /**
- * Berechnet den Subsolarpunkt, also den Ort, an dem die Sonne gerade
- * senkrecht am Himmel steht. Er ist der Mittelpunkt aller Standlinien.
+ * Calculates the subsolar point, the place where the sun is directly overhead.
+ * It is the centre of every circle of position.
  *
- * @param {Date} date Zeitpunkt der Messung
+ * @param {Date} date Time of the measurement
  * @returns {{latitude: number, longitude: number}}
  */
 export function getSubsolarPoint(date) {
@@ -37,13 +34,13 @@ export function getSubsolarPoint(date) {
   const meanLongitude = 280.46646 + t * (36000.76983 + 0.0003032 * t);
   const meanAnomaly = 357.52911 + t * (35999.05029 - 0.0001537 * t);
 
-  // Die Erdbahn ist eine Ellipse: Korrektur gegenüber einer Kreisbahn.
+  // The earth's orbit is an ellipse: correction relative to a circle.
   const equationOfCenter =
     sin(meanAnomaly) * (1.914602 - t * (0.004817 + 0.000014 * t)) +
     sin(2 * meanAnomaly) * (0.019993 - 0.000101 * t) +
     sin(3 * meanAnomaly) * 0.000289;
 
-  // Korrektur für Nutation und Aberration.
+  // Correction for nutation and aberration.
   const moonNode = 125.04 - 1934.136 * t;
   const eclipticLongitude =
     meanLongitude + equationOfCenter - 0.00569 - 0.00478 * sin(moonNode);
@@ -61,16 +58,16 @@ export function getSubsolarPoint(date) {
 
   return {
     latitude: declination,
-    longitude: wrapLongitude(rightAscension - siderealTime),
+    longitude: wrapDegrees(rightAscension - siderealTime),
   };
 }
 
 /**
- * Lichtbrechung in der Atmosphäre (Formel von Sæmundsson). Sie hebt die Sonne
- * scheinbar an, am Horizont um etwa ein halbes Grad.
+ * Atmospheric refraction (Sæmundsson's formula). It makes the sun appear
+ * higher than it is, by about half a degree at the horizon.
  *
- * @param {number} altitude Geometrische Höhe in Grad
- * @returns {number} Anhebung in Grad
+ * @param {number} altitude Geometric altitude in degrees
+ * @returns {number} Apparent lift in degrees
  */
 export function getRefraction(altitude) {
   if (altitude < -1) {
@@ -80,13 +77,13 @@ export function getRefraction(altitude) {
 }
 
 /**
- * Berechnet, in welcher Höhe über dem Horizont die Sonne an einem Ort
- * zu sehen ist (einschließlich Lichtbrechung).
+ * Calculates how high above the horizon the sun appears at a given place
+ * (including refraction).
  *
- * @param {Date} date Zeitpunkt
- * @param {number} latitude Geografische Breite, Norden positiv
- * @param {number} longitude Geografische Länge, Osten positiv
- * @returns {number} Höhenwinkel in Grad, negativ unter dem Horizont
+ * @param {Date} date Point in time
+ * @param {number} latitude Latitude, north is positive
+ * @param {number} longitude Longitude, east is positive
+ * @returns {number} Altitude in degrees, negative below the horizon
  */
 export function getSunAltitude(date, latitude, longitude) {
   const subsolar = getSubsolarPoint(date);
@@ -98,4 +95,20 @@ export function getSunAltitude(date, latitude, longitude) {
   const altitude = Math.asin(Math.min(1, Math.max(-1, sinAltitude))) / DEG;
 
   return altitude + getRefraction(altitude);
+}
+
+/**
+ * Calculates the compass direction in which the sun is seen. It equals the
+ * direction towards the subsolar point, because the sun is right above it.
+ *
+ * @returns {number} Degrees clockwise from true north, from 0 to 360
+ */
+export function getSunDirection(date, latitude, longitude) {
+  const subsolar = getSubsolarPoint(date);
+  return getBearing(
+    latitude,
+    longitude,
+    subsolar.latitude,
+    subsolar.longitude,
+  );
 }

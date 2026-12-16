@@ -1,22 +1,43 @@
 /**
- * Demo-Modus (Aufruf mit ?demo): ersetzt Lagesensor, Kamera und Standort durch
- * Simulationen. So lässt sich die Oberfläche am Laptop und bei Nacht testen.
+ * Demo mode (open with ?demo): replaces orientation sensor, camera and location
+ * with simulations, so the app can be tried on a laptop and at night.
+ *
+ * The simulated phone delivers the same raw angles as a real one. Everything
+ * that is calculated from them therefore runs through the real code.
  */
 
 import { AttitudeSensor } from "./attitude.js";
-import { getSubsolarPoint, getSunAltitude } from "./solar.js";
+import { wrapDirection } from "./geo.js";
+import { getSubsolarPoint, getSunAltitude, getSunDirection } from "./solar.js";
 
 const SENSOR_INTERVAL_MS = 16;
 const FRAME_INTERVAL_MS = 40;
+/** How long the simulated user takes to raise or lower the phone. */
+const POSE_CHANGE_MS = 900;
 
-/** Konstanter Fehler des simulierten Sensors in Grad. */
-const SENSOR_OFFSET = 0.3;
+/** Constant altitude error of the simulated sensor in degrees. */
+const ALTITUDE_ERROR = 0.3;
+/** The compass shows magnetic north, here 4° east of true north. */
+const DECLINATION = 4;
+/** Additional error of the compass while the phone is held upright. */
+const UPRIGHT_COMPASS_ERROR = 12;
+/** Arbitrary zero direction of the motion sensors. */
+const FRAME_OFFSET = 77;
 
 const VIEW = { width: 720, height: 960, pixelsPerDegree: 15 };
 
+/** Current movement between lying flat (0) and aiming at the sun (1). */
+const pose = { from: 1, to: 1, since: 0 };
+
+function getRaisedShare(time) {
+  const progress = Math.min(1, (time - pose.since) / POSE_CHANGE_MS);
+  const eased = progress * progress * (3 - 2 * progress);
+  return pose.from + (pose.to - pose.from) * eased;
+}
+
 /**
- * Ein Ort auf der Breite von Karlsruhe, an dem gerade später Vormittag ist.
- * Dort steht die Sonne zu jeder Tageszeit des Betrachters am Himmel.
+ * A place at the latitude of Karlsruhe where it is currently late morning.
+ * The sun is up there, whatever time it is for the viewer.
  */
 function getDemoPosition() {
   return {
@@ -25,7 +46,7 @@ function getDemoPosition() {
   };
 }
 
-/** Langsames Schwanken der Hand in Grad, für zwei Achsen phasenversetzt. */
+/** Slow sway of the hand in degrees, phase-shifted for two axes. */
 function getHandSway(time, phase = 0) {
   const seconds = time / 1000;
   return (
@@ -34,35 +55,63 @@ function getHandSway(time, phase = 0) {
   );
 }
 
-/** Liefert den Sonnenstand plus Sensorfehler, Schwanken und Rauschen. */
+/** Where the simulated camera is really pointing at the moment. */
+function getCamera() {
+  const { latitude, longitude } = getDemoPosition();
+  const time = performance.now();
+  const now = new Date();
+  const sunAltitude = getSunAltitude(now, latitude, longitude);
+  const raised = getRaisedShare(time);
+  return {
+    raised,
+    sunAltitude,
+    altitude: -90 + (90 + sunAltitude) * raised + getHandSway(time),
+    direction:
+      getSunDirection(now, latitude, longitude) + getHandSway(time, 1.5),
+    sideways: getHandSway(time, 1.5),
+  };
+}
+
+/** Delivers the raw angles of the simulated phone, including their errors. */
 export class DemoAttitudeSensor extends AttitudeSensor {
   async start() {
     setInterval(() => {
-      const { latitude, longitude } = getDemoPosition();
-      const noise = (Math.random() - 0.5) * 0.1;
-      this.addSample(
-        getSunAltitude(new Date(), latitude, longitude) +
-          SENSOR_OFFSET +
-          getHandSway(performance.now()) +
-          noise,
-      );
+      const { altitude, direction, raised } = getCamera();
+      const noise = () => (Math.random() - 0.5) * 0.1;
+      this.addReading({
+        alpha: wrapDirection(FRAME_OFFSET - direction + noise()),
+        beta: 90 + altitude + ALTITUDE_ERROR + noise(),
+        gamma: noise(),
+        compass: wrapDirection(
+          direction - DECLINATION + UPRIGHT_COMPASS_ERROR * raised + noise(),
+        ),
+        compassAccuracy: 10,
+      });
     }, SENSOR_INTERVAL_MS);
+  }
+
+  expectPose(name) {
+    const now = performance.now();
+    pose.from = getRaisedShare(now);
+    pose.to = name === "flat" ? 0 : 1;
+    pose.since = now;
   }
 }
 
-function drawSky(context) {
+function drawView(context) {
   const { width, height, pixelsPerDegree } = VIEW;
-  const sky = context.createLinearGradient(0, 0, 0, height);
+  const { altitude, sunAltitude, sideways } = getCamera();
+  // When the camera tilts up, everything moves down in the image.
+  const getY = (degrees) => height / 2 + (altitude - degrees) * pixelsPerDegree;
+
+  const sky = context.createLinearGradient(0, getY(50), 0, getY(0));
   sky.addColorStop(0, "#2f6ea5");
   sky.addColorStop(1, "#b9d3e2");
   context.fillStyle = sky;
   context.fillRect(0, 0, width, height);
 
-  // Schwenkt die Kamera nach oben, wandert die Sonne im Bild nach unten.
-  const now = performance.now();
-  const x = width / 2 + getHandSway(now, 1.5) * pixelsPerDegree;
-  const y = height / 2 + getHandSway(now) * pixelsPerDegree;
-
+  const x = width / 2 - sideways * pixelsPerDegree;
+  const y = getY(sunAltitude);
   const glow = context.createRadialGradient(x, y, 0, x, y, 220);
   glow.addColorStop(0, "rgb(255 255 255 / 100%)");
   glow.addColorStop(0.06, "rgb(255 250 225 / 95%)");
@@ -70,17 +119,24 @@ function drawSky(context) {
   glow.addColorStop(1, "rgb(255 236 180 / 0%)");
   context.fillStyle = glow;
   context.fillRect(0, 0, width, height);
+
+  // Below the horizon lies the sea, darker the further down the camera looks.
+  const sea = context.createLinearGradient(0, getY(0), 0, getY(-60));
+  sea.addColorStop(0, "#5d8aa3");
+  sea.addColorStop(1, "#1d3f57");
+  context.fillStyle = sea;
+  context.fillRect(0, Math.max(0, getY(0)), width, height);
 }
 
-/** Zeigt einen gezeichneten Himmel statt des Kamerabilds. */
+/** Shows a drawn view instead of the camera image. */
 export async function startDemoCamera(video) {
   const canvas = document.createElement("canvas");
   canvas.width = VIEW.width;
   canvas.height = VIEW.height;
   const context = canvas.getContext("2d");
 
-  drawSky(context);
-  setInterval(() => drawSky(context), FRAME_INTERVAL_MS);
+  drawView(context);
+  setInterval(() => drawView(context), FRAME_INTERVAL_MS);
   video.srcObject = canvas.captureStream();
   await video.play();
 }

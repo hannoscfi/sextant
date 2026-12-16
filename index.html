@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#0d1b2a" />
-    <title>Sextant – Messtest</title>
+    <title>Sextant – Accuracy Test</title>
     <link rel="stylesheet" href="css/style.css" />
     <script type="module" src="js/main.js"></script>
   </head>
@@ -27,23 +27,21 @@
           <circle class="emblem__pivot" cx="100" cy="20" r="6" />
         </svg>
         <h1>Sextant</h1>
-        <p>Wie genau misst dein Handy die Höhe der Sonne?</p>
-        <p class="badge" data-demo-only hidden>Demo mit simulierten Daten</p>
+        <p>How accurately can your phone find the sun?</p>
+        <p class="badge" data-demo-only hidden>Demo with simulated data</p>
       </header>
 
       <div class="intro__actions">
         <p class="warning">
-          <strong>Nie direkt in die Sonne schauen.</strong> Blick nur auf das
-          Display richten und die Kamera nur kurz auf die Sonne halten.
+          <strong>Never look directly at the sun.</strong> Watch the screen only
+          and point the camera at the sun just briefly.
         </p>
         <p id="introStatus" class="hint" role="status">
-          Erlaube gleich Bewegung, Kamera und Standort. Alle Daten bleiben auf
-          deinem Gerät.
+          Please allow motion, camera and location access. All data stays on
+          your device.
         </p>
-        <button id="start" class="button" type="button">
-          Sensoren starten
-        </button>
-        <a id="demoLink" class="link" href="?demo">Kein Handy? Demo ansehen</a>
+        <button id="start" class="button" type="button">Start sensors</button>
+        <a id="demoLink" class="link" href="?demo">No phone? Try the demo</a>
       </div>
     </main>
 
@@ -51,7 +49,7 @@
       <div class="view">
         <video id="camera" class="view__video" playsinline muted></video>
 
-        <!-- Jede Linie liegt doppelt: dunkle Kontur unten, Messing oben. -->
+        <!-- Every line is drawn twice: dark outline below, brass on top. -->
         <svg
           id="crosshair"
           class="crosshair"
@@ -66,24 +64,32 @@
             <circle r="42" />
             <path d="M-76 0H-14M14 0H76M0 -76V-14M0 14V76" />
           </g>
+          <circle id="bubble" class="crosshair__bubble" r="11" />
           <circle class="crosshair__track" r="54" />
           <circle class="crosshair__progress" r="54" pathLength="1" />
         </svg>
 
         <canvas id="scale" class="view__scale" aria-hidden="true"></canvas>
         <p class="badge view__badge" data-demo-only hidden>Demo</p>
+        <p id="notice" class="view__notice" hidden></p>
       </div>
 
-      <section class="controls" aria-label="Messung">
+      <section class="controls" aria-label="Measurement">
         <div class="controls__message">
-          <p id="result" class="result" hidden>
-            <span id="resultAltitude" class="result__value"></span>
-            <span id="resultError"></span>
-          </p>
+          <div id="result" class="result" hidden>
+            <p>
+              <span id="altitude" class="result__value"></span>
+              <span id="altitudeError"></span>
+            </p>
+            <p id="directionResult">
+              <span id="direction" class="result__value"></span>
+              <span id="directionError"></span>
+            </p>
+          </div>
           <p id="status" class="hint" role="status"></p>
         </div>
         <div class="controls__buttons">
-          <button id="measure" class="button" type="button">Messen</button>
+          <button id="measure" class="button" type="button">Measure</button>
           <button
             id="openDetails"
             class="button button--quiet"
@@ -95,32 +101,34 @@
     </main>
 
     <dialog id="details" class="details" aria-labelledby="detailsTitle">
-      <h2 id="detailsTitle">Messungen</h2>
+      <h2 id="detailsTitle">Measurements</h2>
       <dl class="facts">
         <div>
-          <dt>Mittlere Abweichung</dt>
-          <dd id="bias">–</dd>
+          <dt>Altitude error</dt>
+          <dd id="altitudeSummary">–</dd>
         </div>
         <div>
-          <dt>Streuung</dt>
-          <dd id="spread">–</dd>
-        </div>
-        <div>
-          <dt>Sonne laut Berechnung</dt>
-          <dd id="sun">–</dd>
-        </div>
-        <div>
-          <dt>Sensorrate</dt>
+          <dt>Sensor rate</dt>
           <dd id="rate">–</dd>
         </div>
+        <div>
+          <dt>Direction error, compass read flat</dt>
+          <dd id="flatSummary">–</dd>
+        </div>
+        <div>
+          <dt>Direction error, compass read while aiming</dt>
+          <dd id="directSummary">–</dd>
+        </div>
       </dl>
+      <p class="hint">
+        A compass points to magnetic north. In Germany this alone causes an
+        error of about −2° to −5°. What counts is the spread after “±”.
+      </p>
       <ol id="list" class="details__list"></ol>
       <p id="copyStatus" role="status"></p>
-      <button id="copy" class="button" type="button">
-        Ergebnisse kopieren
-      </button>
+      <button id="copy" class="button" type="button">Copy results</button>
       <form method="dialog">
-        <button class="button button--quiet">Schließen</button>
+        <button class="button button--quiet">Close</button>
       </form>
     </dialog>
   </body>

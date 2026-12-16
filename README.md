@@ -1,45 +1,59 @@
 # Sextant
 
-Web App, die den eigenen Standort ohne GPS bestimmt: Man peilt mit der Handykamera die Sonne an, und aus
-Höhenwinkel und Uhrzeit ergibt sich, wo auf der Erde man stehen kann.
+Web app that determines your location without GPS: aim the phone camera at the sun, and its altitude, its compass
+direction and the time reveal where on earth you are.
 
-**Aktueller Stand:** Messtest. Die Seite vergleicht den gemessenen mit dem berechneten Höhenwinkel der Sonne
-und zeigt so, wie genau das Verfahren auf einem Handy ist. 1° Fehler entspricht rund 111 km.
+**Current state:** accuracy test. The page compares the measured altitude and direction of the sun with the calculated
+ones and shows how accurate the phone is. The position itself is not calculated yet.
 
-## Genutzte HTML5-Features
+What the finished app should do is described in the [requirements specification](docs/REQUIREMENTS.md).
 
-| API | Zweck |
+## HTML5 features
+
+| API | Purpose |
 |---|---|
-| `DeviceOrientationEvent` | Höhenwinkel der Rückkamera |
-| `getUserMedia` | Kamerabild als Sucher |
-| Canvas | Drehbare Gradskala aus Messing |
-| Geolocation | Vergleichswert (echter Standort) |
+| `DeviceOrientationEvent` | Altitude angle and compass direction of the rear camera |
+| `getUserMedia` | Camera image as viewfinder |
+| Canvas | Rotating brass degree scale |
+| Geolocation | Reference value (real location) |
 
-Alle Daten bleiben im Browser. Es gibt keinen Server und keine externen Bibliotheken.
+All data stays in the browser. There is no server and there are no external libraries.
 
-## Aufbau
+## Structure
 
-- `index.html`, `css/style.css`: Struktur und Gestaltung
-- `js/main.js`: Ablauf und Anzeige
-- `js/attitude.js`: Lagesensor und Höhenwinkel
-- `js/solar.js`: Sonnenstand nach Meeus, Lichtbrechung
-- `js/camera.js`: Kamerabild
-- `js/demo.js`: simulierte Daten für den Demo-Modus
-- `js/scale.js`: Gradskala
-- `js/format.js`: Zahlen und Einheiten für die Anzeige
-- `js/statistics.js`: Mittelwert und Standardabweichung
-- `tests/`: Prüfung der Berechnungen gegen Referenzwerte
+- `index.html`, `css/style.css`: structure and design
+- `js/main.js`: application flow and display
+- `js/attitude.js`: orientation sensor and altitude angle
+- `js/compass.js`: compass direction of the camera
+- `js/solar.js`: solar position after Meeus, refraction
+- `js/geo.js`: angles and directions on the globe
+- `js/camera.js`: camera image
+- `js/demo.js`: simulated data for the demo mode
+- `js/scale.js`: degree scale
+- `js/format.js`: numbers and units for display
+- `js/results.js`: evaluation, summary and report of the accuracy test
+- `js/statistics.js`: mean and standard deviation, also for directions
+- `tests/`: checks the calculations against reference values
 
-## Starten
+## How the accuracy test works
+
+1. Hold the phone flat with its top towards the sun until the ring is full. The app reads the compass.
+2. Raise the phone and aim at the sun. The motion sensors track the turn, independently of the magnetic field.
+3. Tap "Measure". The app averages two seconds and compares the result with the calculated position of the sun.
+
+The compass is also read while aiming, so both procedures can be compared. Direction errors include the magnetic
+declination, which is not corrected yet.
+
+## Running the app
 
 ```bash
 python3 -m http.server 8765
 ```
 
-Danach <http://localhost:8765> öffnen, oder <http://localhost:8765/?demo> für simulierte Daten ohne Sensoren. Auf dem Handy muss die Seite über HTTPS geladen werden, sonst gibt der
-Browser Sensoren und Kamera nicht frei.
+Then open <http://localhost:8765>, or <http://localhost:8765/?demo> for simulated data without sensors. On a phone the
+page must be loaded over HTTPS, otherwise the browser blocks sensors and camera.
 
-Tests (benötigt Node.js):
+Tests (requires Node.js):
 
 ```bash
 node --test tests/

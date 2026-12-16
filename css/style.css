@@ -1,4 +1,4 @@
-/* Farbrollen: Komponenten verwenden nur diese Variablen, keine festen Farben. */
+/* Colour roles: components use only these variables, never fixed colours. */
 :root {
   --color-background: #0d1b2a;
   --color-surface: #16283b;
@@ -44,7 +44,7 @@ h2 {
   font-family: var(--font-display);
 }
 
-/* Wiederverwendete Elemente */
+/* Shared elements */
 
 .button {
   width: 100%;
@@ -110,7 +110,7 @@ h2 {
   color: var(--color-muted);
 }
 
-/* Startbildschirm, Hintergrund wie das Gradnetz einer Seekarte */
+/* Start screen, with the grid of a nautical chart as background */
 
 .intro {
   display: flex;
@@ -185,8 +185,8 @@ h2 {
   stroke-width: 5;
 }
 
-/* Sucher: Kamerabild und Bedienung teilen sich den ganzen Bildschirm.
-   Sie überlappen nicht, damit das Fadenkreuz immer frei bleibt. */
+/* Finder: camera image and controls share the whole screen.
+   They never overlap, so the crosshair always stays visible. */
 
 .finder {
   position: fixed;
@@ -204,8 +204,8 @@ h2 {
   background: var(--color-surface);
 }
 
-/* Zweifach vergrößert, weil die Sonne im Kamerabild sehr klein ist.
-   Die Bildmitte bleibt dabei die Blickachse der Kamera. */
+/* Magnified twice, because the sun is tiny in the camera image.
+   The centre of the image remains the optical axis of the camera. */
 .view__video {
   width: 100%;
   height: 100%;
@@ -218,6 +218,16 @@ h2 {
   top: max(1rem, env(safe-area-inset-top));
   left: 1rem;
   background: var(--color-background);
+}
+
+.view__notice {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0.5rem 1.25rem;
+  background: var(--color-background);
+  text-align: center;
 }
 
 .view__scale {
@@ -236,7 +246,7 @@ h2 {
   mask-image: linear-gradient(transparent, black 15%, black 85%, transparent);
 }
 
-/* Fadenkreuz */
+/* Crosshair */
 
 .crosshair {
   position: absolute;
@@ -258,7 +268,19 @@ h2 {
   stroke-width: 2.5;
 }
 
-/* Messring: erscheint nur während der Messung und füllt sich im Uhrzeigersinn. */
+/* Spirit level: the bubble only appears while the phone has to lie flat. */
+.crosshair__bubble {
+  display: none;
+  fill: var(--color-accent);
+  stroke: var(--color-background);
+  stroke-width: 2;
+}
+
+.is-levelling .crosshair__bubble {
+  display: inline;
+}
+
+/* Progress ring: only visible while measuring, fills clockwise. */
 .crosshair__track,
 .crosshair__progress {
   opacity: 0;
@@ -292,7 +314,7 @@ h2 {
   }
 }
 
-/* Bedienung am unteren Rand, in Reichweite des Daumens */
+/* Controls at the bottom edge, within reach of the thumb */
 
 .controls {
   display: grid;
@@ -308,11 +330,11 @@ h2 {
   max-width: 26rem;
 }
 
-/* Feste Höhe: Sonst würde das Fadenkreuz springen, sobald ein Ergebnis kommt. */
+/* Fixed height: otherwise the crosshair would jump when a result appears. */
 .controls__message {
   display: grid;
   align-content: center;
-  min-height: 5.75rem;
+  min-height: 7.5rem;
 }
 
 .controls__buttons {
@@ -325,17 +347,23 @@ h2 {
 }
 
 .result {
+  display: flex;
+  justify-content: center;
+}
+
+.result > p {
   display: grid;
+  flex: 1;
 }
 
 .result__value {
   font-family: var(--font-display);
-  font-size: 2.25rem;
+  font-size: 2rem;
   font-variant-numeric: tabular-nums lining-nums;
   line-height: 1.15;
 }
 
-/* Alle Messungen */
+/* All measurements */
 
 .details {
   width: min(100% - 2rem, 32rem);
@@ -383,7 +411,7 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Handy im Querformat: zwei Spalten, weil die Höhe knapp ist. */
+/* Phone in landscape: two columns, because height is scarce. */
 @media (orientation: landscape) and (max-height: 500px) {
   .intro {
     flex-direction: row;
@@ -406,7 +434,7 @@ h2 {
   }
 }
 
-/* Tablet und Laptop: größeres Fadenkreuz bei gleichem Aufbau. */
+/* Tablet and laptop: same layout with a larger crosshair. */
 @media (min-width: 600px) and (min-height: 501px) {
   .crosshair {
     width: 14rem;
@@ -414,8 +442,8 @@ h2 {
   }
 }
 
-/* Muss am Ende stehen: Bei gleicher Spezifität gewinnt die letzte Regel,
-   sonst würde display: grid versteckte Elemente wieder einblenden. */
+/* Must come last: with equal specificity the last rule wins. Otherwise
+   display: grid would make hidden elements visible again. */
 [hidden] {
   display: none;
 }

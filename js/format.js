@@ -1,23 +1,29 @@
 /**
- * Zahlen und Einheiten für die deutsche Anzeige.
+ * Formats numbers and units for display.
  */
 
-import { KM_PER_DEGREE } from "./solar.js";
-
 export function formatNumber(value, digits) {
-  return value.toLocaleString("de-DE", {
+  return value.toLocaleString("en-GB", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 }
 
 export function formatDegrees(value) {
-  return `${formatNumber(value, 2)}°`;
+  return `${formatNumber(value, 1)}°`;
 }
 
-/** Winkelfehler mit Vorzeichen und der Entfernung, der er entspricht. */
-export function formatError(value) {
-  const kilometers = formatNumber(Math.abs(value) * KM_PER_DEGREE, 0);
-  // Geschütztes Leerzeichen, damit Zahl und Einheit in einer Zeile bleiben.
-  return `${value > 0 ? "+" : ""}${formatDegrees(value)} (${kilometers}\u00a0km)`;
+/** Signed angular error with a real minus sign. */
+export function formatSigned(value) {
+  const sign = value < 0 ? "−" : "+";
+  return `${sign}${formatDegrees(Math.abs(value))}`;
+}
+
+const POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+/** Compass direction with its abbreviation, e.g. "143° SE". */
+export function formatDirection(value) {
+  const point = POINTS[Math.round(value / 45) % POINTS.length];
+  // Non-breaking space keeps number and abbreviation on one line.
+  return `${formatNumber(value, 0)}° ${point}`;
 }

@@ -1,26 +1,42 @@
 /**
- * Messtest: vergleicht den gemessenen Höhenwinkel der Sonne mit dem
- * berechneten. Daraus folgt, wie genau der spätere Sextant sein kann.
+ * Accuracy test: compares the measured altitude and direction of the sun with
+ * the calculated ones. This shows how accurate the final sextant can be.
+ *
+ * One round: hold the phone flat (read the compass), raise it, measure.
  */
 
 import { AttitudeSensor } from "./attitude.js";
 import { startCamera } from "./camera.js";
+import { getNorthOffset } from "./compass.js";
 import { DemoAttitudeSensor, locateDemo, startDemoCamera } from "./demo.js";
-import { formatDegrees, formatError, formatNumber } from "./format.js";
+import { wrapDegrees, wrapDirection } from "./geo.js";
+import {
+  createReport,
+  getDirectError,
+  showLatest,
+  showSummary,
+} from "./results.js";
 import { AltitudeScale } from "./scale.js";
-import { getSunAltitude } from "./solar.js";
-import { mean, standardDeviation } from "./statistics.js";
+import { getSunAltitude, getSunDirection } from "./solar.js";
+import { circularMean, mean, standardDeviation } from "./statistics.js";
 
-/** Wartezeit nach dem Tap, damit dessen Wackler nicht in die Messung eingeht. */
+/** Delay after the tap, so that its shake does not affect the measurement. */
 const SETTLE_MS = 500;
-/** Länge des Zeitfensters, über das gemittelt wird. */
+/** Length of the time window that is averaged. */
 const WINDOW_MS = 2000;
-/** Glättung der Skala: lang genug gegen Zittern, kurz genug gegen Trägheit. */
+/** Smoothing of the display: hides jitter, but still feels direct. */
 const SMOOTHING_MS = 150;
-/** So lange darf der Sensor nach dem Start brauchen, bis Werte eintreffen. */
+/** How long the sensor may take to deliver its first values. */
 const SENSOR_TIMEOUT_MS = 1000;
-/** Darunter ist das Zeitfenster zu lückenhaft (z. B. nach einem App-Wechsel). */
+/** Below this, the window has too many gaps (e.g. after switching apps). */
 const MIN_SAMPLES = 20;
+/** The phone counts as flat up to this tilt in degrees. */
+const FLAT_TOLERANCE = 10;
+/** How often the app checks whether the phone is still flat. */
+const FLAT_CHECK_MS = 50;
+/** Movement of the bubble in the level, in SVG units per degree. */
+const BUBBLE_UNITS_PER_DEGREE = 2;
+const BUBBLE_MAX_DISTANCE = 30;
 
 const ui = Object.fromEntries(
   [...document.querySelectorAll("[id]")].map((node) => [node.id, node]),
@@ -29,14 +45,15 @@ const isDemo = new URLSearchParams(window.location.search).has("demo");
 const sensor = isDemo ? new DemoAttitudeSensor() : new AttitudeSensor();
 const measurements = [];
 let position = null;
-let sensorRate = 0;
+/** Result of the last flat compass reading, null if there is none. */
+let north = null;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function locate() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error("Kein Standortzugriff in diesem Browser."));
+      reject(new Error("This browser does not support location access."));
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -47,128 +64,193 @@ function locate() {
   });
 }
 
-/** Dreht die Messingskala in jedem Bild auf den aktuellen Winkel. */
-function animateScale() {
+/** The bubble rises to the higher side of the phone, as in a spirit level. */
+function moveBubble(beta, gamma) {
+  const x = -gamma * BUBBLE_UNITS_PER_DEGREE;
+  const y = -beta * BUBBLE_UNITS_PER_DEGREE;
+  const limit = Math.min(1, BUBBLE_MAX_DISTANCE / (Math.hypot(x, y) || 1));
+  ui.bubble.setAttribute("cx", x * limit);
+  ui.bubble.setAttribute("cy", y * limit);
+}
+
+/** Moves brass scale and bubble to the current angles on every frame. */
+function animateInstruments() {
   const scale = new AltitudeScale(ui.scale);
   const drawFrame = () => {
     const samples = sensor.getSamplesSince(performance.now() - SMOOTHING_MS);
     if (samples.length > 0) {
-      scale.draw(mean(samples.map((sample) => sample.altitude)));
+      const average = (key) => mean(samples.map((sample) => sample[key]));
+      scale.draw(average("altitude"));
+      moveBubble(average("beta"), average("gamma"));
     }
     requestAnimationFrame(drawFrame);
   };
   drawFrame();
 }
 
-/** Tatsächlich gelieferte Rate. Sie hängt von Gerät und Browser ab. */
+/** Lets the ring around the crosshair fill up once, after a delay. */
+function startRing(delay) {
+  ui.crosshair.style.setProperty("--settle", `${delay}ms`);
+  ui.crosshair.classList.add("is-measuring");
+}
+
+function stopRing() {
+  ui.crosshair.classList.remove("is-measuring");
+}
+
+/** A camera that looks straight down belongs to a phone lying flat. */
+function isFlat() {
+  const sample = sensor.getSamplesSince(0).at(-1);
+  return sample !== undefined && sample.altitude < -90 + FLAT_TOLERANCE;
+}
+
+const hasCompass = () =>
+  sensor.getSamplesSince(0).some((sample) => sample.compass !== null);
+
+/** Resolves once the phone has been flat for a whole time window. */
+async function waitUntilFlat() {
+  let flatSince = null;
+  while (
+    flatSince === null ||
+    performance.now() - flatSince < SETTLE_MS + WINDOW_MS
+  ) {
+    await wait(FLAT_CHECK_MS);
+    if (!isFlat()) {
+      flatSince = null;
+      stopRing();
+    } else if (flatSince === null) {
+      flatSince = performance.now();
+      startRing(SETTLE_MS);
+    }
+  }
+  stopRing();
+}
+
+/** Prepares the next measurement: reads the compass, then lets the user aim. */
+async function prepare() {
+  north = null;
+  if (hasCompass()) {
+    ui.measure.disabled = true;
+    ui.status.textContent = "Hold the phone flat, top towards the sun.";
+    ui.crosshair.classList.add("is-levelling");
+    sensor.expectPose("flat");
+    await waitUntilFlat();
+    north = getNorthOffset(
+      sensor.getSamplesSince(performance.now() - WINDOW_MS),
+    );
+    ui.crosshair.classList.remove("is-levelling");
+  }
+  sensor.expectPose("aim");
+  ui.status.textContent = north
+    ? "Now raise it and aim at the sun."
+    : "No compass data. Aim at the sun.";
+  ui.measure.disabled = false;
+}
+
+/** Rate actually delivered. It depends on the device and browser. */
 function getSampleRate(samples) {
   const duration = samples.at(-1).time - samples[0].time;
   return ((samples.length - 1) / duration) * 1000;
 }
 
-function showResult({ altitude, noise, error, sunAltitude }) {
-  const deviation = error === null ? "" : `Abweichung ${formatError(error)}`;
-  ui.resultAltitude.textContent = formatDegrees(altitude);
-  ui.resultError.textContent = deviation;
-  ui.result.hidden = false;
-
-  const item = document.createElement("li");
-  item.textContent = [
-    formatDegrees(altitude),
-    `Zittern ± ${formatDegrees(noise)}`,
-    deviation,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  ui.list.append(item);
-
-  const errors = measurements
-    .map((measurement) => measurement.error)
-    .filter((value) => value !== null);
-  if (errors.length > 0) {
-    ui.bias.textContent = formatError(mean(errors));
+/** Calculated position of the sun, null without location or at night. */
+function getSun(date) {
+  if (!position) {
+    return null;
   }
-  if (errors.length > 1) {
-    ui.spread.textContent = `± ${formatDegrees(standardDeviation(errors))}`;
-  }
-  if (sunAltitude !== null) {
-    ui.sun.textContent = formatDegrees(sunAltitude);
-  }
-  ui.rate.textContent = `${formatNumber(sensorRate, 0)} Hz`;
-  ui.openDetails.textContent = `Liste (${measurements.length})`;
-  ui.openDetails.hidden = false;
+  const { latitude, longitude } = position;
+  const altitude = getSunAltitude(date, latitude, longitude);
+  return altitude > 0
+    ? { altitude, direction: getSunDirection(date, latitude, longitude) }
+    : null;
 }
 
-function getNextHint({ error, sunAltitude }) {
-  if (error !== null) {
-    return "Handy kurz senken, dann neu anpeilen.";
-  }
-  return sunAltitude === null
-    ? "Ohne Standort ist kein Vergleich möglich."
-    : "Die Sonne steht unter dem Horizont, daher kein Vergleich.";
+/** Turns the samples of one time window into a measurement. */
+function evaluate(samples, date) {
+  const altitudes = samples.map((sample) => sample.altitude);
+  const altitude = mean(altitudes);
+  const direction = north
+    ? wrapDirection(
+        circularMean(samples.map((sample) => sample.direction)) + north.offset,
+      )
+    : null;
+  const withCompass = samples.filter((sample) => sample.compass !== null);
+  const sun = getSun(date);
+  const direct =
+    sun && withCompass.length > 0
+      ? getDirectError(
+          circularMean(withCompass.map((sample) => sample.compass)),
+          sun.direction,
+        )
+      : null;
+
+  return {
+    altitude,
+    jitter: standardDeviation(altitudes),
+    altitudeError: sun ? altitude - sun.altitude : null,
+    direction,
+    flatError:
+      sun && direction !== null ? wrapDegrees(direction - sun.direction) : null,
+    flatJitter: north?.deviation ?? null,
+    directError: direct?.error ?? null,
+    isReversed: direct?.isReversed ?? false,
+    compassAccuracy: withCompass.at(-1)?.compassAccuracy ?? null,
+    rate: getSampleRate(samples),
+  };
 }
 
 async function measure() {
   ui.measure.disabled = true;
   ui.result.hidden = true;
-  ui.status.textContent = "Ruhig halten …";
-  ui.crosshair.classList.add("is-measuring");
+  ui.status.textContent = "Hold still …";
+  startRing(SETTLE_MS);
 
   await wait(SETTLE_MS);
   const start = performance.now();
   const startDate = Date.now();
   await wait(WINDOW_MS);
   const samples = sensor.getSamplesSince(start);
+  stopRing();
 
-  ui.crosshair.classList.remove("is-measuring");
-  ui.measure.disabled = false;
   if (samples.length < MIN_SAMPLES) {
-    ui.status.textContent = "Zu wenige Sensorwerte. Bitte noch einmal messen.";
+    ui.status.textContent = "Not enough sensor data. Please measure again.";
+    ui.measure.disabled = false;
     return;
   }
 
-  const altitudes = samples.map((sample) => sample.altitude);
-  const altitude = mean(altitudes);
-  const middle = new Date(startDate + WINDOW_MS / 2);
-  const sunAltitude = position
-    ? getSunAltitude(middle, position.latitude, position.longitude)
-    : null;
-  // Steht die Sonne unter dem Horizont, gibt es nichts zu vergleichen.
-  const canCompare = sunAltitude !== null && sunAltitude > 0;
-
-  const measurement = {
-    altitude,
-    noise: standardDeviation(altitudes),
-    error: canCompare ? altitude - sunAltitude : null,
-    sunAltitude,
-  };
-  sensorRate = getSampleRate(samples);
+  const measurement = evaluate(samples, new Date(startDate + WINDOW_MS / 2));
   measurements.push(measurement);
-  showResult(measurement);
-  ui.status.textContent = getNextHint(measurement);
+  showLatest(ui, measurement);
+  showSummary(ui, measurements);
+  ui.openDetails.textContent = `List (${measurements.length})`;
+  ui.openDetails.hidden = false;
+  await prepare();
 }
 
-function openFinder(cameraAvailable) {
+function openFinder() {
   ui.intro.hidden = true;
   ui.finder.hidden = false;
-  // Der Ring im Fadenkreuz läuft genau so lange wie die Messung.
-  ui.crosshair.style.setProperty("--settle", `${SETTLE_MS}ms`);
+  // The ring fills exactly as long as the sensor values are averaged.
   ui.crosshair.style.setProperty("--window", `${WINDOW_MS}ms`);
-  animateScale();
+  animateInstruments();
+  prepare();
+}
 
-  ui.status.textContent = [
-    !cameraAvailable && "Kamera nicht verfügbar.",
-    !position && "Standort nicht verfügbar, daher kein Vergleich.",
-    "Bring die Sonne ins Fadenkreuz.",
-  ]
-    .filter(Boolean)
-    .join(" ");
+/** Explains why the page cannot compare, or returns null if it can. */
+function getNotice(isCameraAvailable) {
+  if (!position) {
+    return "Location not available, so there is nothing to compare.";
+  }
+  if (!getSun(new Date())) {
+    return "The sun is below the horizon, so there is nothing to compare.";
+  }
+  return isCameraAvailable ? null : "Camera not available.";
 }
 
 async function start() {
   ui.start.disabled = true;
   try {
-    // Zuerst der Lagesensor: iOS verlangt dafür den direkten Bezug zum Tap.
+    // Orientation sensor first: iOS only allows the request right after a tap.
     await sensor.start();
   } catch (error) {
     ui.introStatus.textContent = error.message;
@@ -176,7 +258,7 @@ async function start() {
     return;
   }
 
-  ui.introStatus.textContent = "Kamera und Standort werden abgefragt …";
+  ui.introStatus.textContent = "Requesting camera and location …";
   const [camera, location] = await Promise.allSettled([
     isDemo ? startDemoCamera(ui.camera) : startCamera(ui.camera),
     isDemo ? locateDemo() : locate(),
@@ -188,34 +270,23 @@ async function start() {
   await wait(SENSOR_TIMEOUT_MS);
   if (sensor.getSamplesSince(0).length === 0) {
     ui.introStatus.textContent =
-      "Dieses Gerät liefert keine Lagedaten. Öffne die Seite auf dem Handy " +
-      "oder sieh dir die Demo an.";
+      "This device provides no orientation data. Open the page on a phone " +
+      "or try the demo.";
     return;
   }
-  openFinder(camera.status === "fulfilled");
-}
-
-/** Der Bericht enthält bewusst keinen Standort. */
-function createReport() {
-  const lines = measurements.map(
-    ({ altitude, noise, error }, index) =>
-      `${index + 1}. Höhe ${altitude.toFixed(2)}, Zittern ${noise.toFixed(3)}, ` +
-      `Abweichung ${error === null ? "-" : error.toFixed(2)}`,
-  );
-  return [
-    "Sextant-Messtest (Angaben in Grad)",
-    `Sensorrate: ${sensorRate.toFixed(0)} Hz`,
-    ...lines,
-  ].join("\n");
+  const notice = getNotice(camera.status === "fulfilled");
+  ui.notice.textContent = notice;
+  ui.notice.hidden = notice === null;
+  openFinder();
 }
 
 async function copyReport() {
   try {
-    await navigator.clipboard.writeText(createReport());
-    ui.copyStatus.textContent = "Ergebnisse kopiert.";
+    await navigator.clipboard.writeText(createReport(measurements));
+    ui.copyStatus.textContent = "Results copied.";
   } catch {
     ui.copyStatus.textContent =
-      "Kopieren nicht möglich. Mach stattdessen einen Screenshot.";
+      "Copying failed. Please take a screenshot instead.";
   }
 }
 

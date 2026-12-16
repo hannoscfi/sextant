@@ -1,12 +1,12 @@
 /**
- * Messingskala: ein Rad am rechten Rand, das sich mit der Neigung dreht.
- * Wie beim echten Sextanten liest man den Winkel an einer festen Marke ab.
+ * Brass scale: a wheel at the right edge that turns as the phone tilts.
+ * As on a real sextant, the angle is read at a fixed index mark.
  */
 
-/** Abstand zweier Gradstriche entlang des Rads in CSS-Pixeln. */
+/** Distance between two degree marks along the wheel in CSS pixels. */
 const PIXELS_PER_DEGREE = 11;
 const BAND_WIDTH = 52;
-/** Platz links vom Rad für die Ablesemarke. */
+/** Space to the left of the wheel for the index mark. */
 const MARKER_WIDTH = 16;
 
 const COLORS = {
@@ -24,7 +24,7 @@ export class AltitudeScale {
   #width = 0;
   #height = 0;
 
-  /** @param {HTMLCanvasElement} canvas Größe wird per CSS festgelegt */
+  /** @param {HTMLCanvasElement} canvas Its size is set in CSS */
   constructor(canvas) {
     this.#canvas = canvas;
     this.#context = canvas.getContext("2d");
@@ -32,7 +32,7 @@ export class AltitudeScale {
     this.#resize();
   }
 
-  /** Passt die Auflösung an die Pixeldichte an, sonst wirkt die Skala unscharf. */
+  /** Matches the resolution to the pixel density, otherwise the scale looks blurred. */
   #resize() {
     const ratio = window.devicePixelRatio || 1;
     this.#width = this.#canvas.clientWidth;
@@ -42,7 +42,7 @@ export class AltitudeScale {
     this.#context.setTransform(ratio, 0, 0, ratio, 0, 0);
   }
 
-  /** @param {number} altitude Höhenwinkel in Grad, der an der Marke steht */
+  /** @param {number} altitude Angle in degrees shown at the index mark */
   draw(altitude) {
     if (this.#height === 0) {
       return;
@@ -52,7 +52,7 @@ export class AltitudeScale {
 
     context.clearRect(0, 0, this.#width, this.#height);
     context.save();
-    // Nullpunkt in die Radmitte legen, die rechts außerhalb des Bilds liegt.
+    // Move the origin to the wheel centre, which lies beyond the right edge.
     context.translate(MARKER_WIDTH + radius, this.#height / 2);
     this.#drawBand(radius);
     this.#drawDegrees(radius, altitude);
@@ -95,7 +95,7 @@ export class AltitudeScale {
     for (let degree = first; degree <= last; degree += 1) {
       const isMajor = degree % 5 === 0;
       context.save();
-      // Nach dieser Drehung zeigt die negative x-Achse auf den Gradstrich.
+      // After this rotation the negative x axis points at the degree mark.
       context.rotate(((degree - altitude) * PIXELS_PER_DEGREE) / radius);
       context.beginPath();
       context.moveTo(-radius + 2, 0);
