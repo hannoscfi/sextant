@@ -5,6 +5,7 @@
 
 import { AttitudeSensor } from "./attitude.js";
 import { startCamera } from "./camera.js";
+import { DemoAttitudeSensor, locateDemo, startDemoCamera } from "./demo.js";
 import { getSunAltitude, KM_PER_DEGREE } from "./solar.js";
 import { mean, standardDeviation } from "./statistics.js";
 
@@ -21,7 +22,8 @@ const MIN_SAMPLES = 20;
 const ui = Object.fromEntries(
   [...document.querySelectorAll("[id]")].map((node) => [node.id, node]),
 );
-const sensor = new AttitudeSensor();
+const isDemo = new URLSearchParams(window.location.search).has("demo");
+const sensor = isDemo ? new DemoAttitudeSensor() : new AttitudeSensor();
 const measurements = [];
 let position = null;
 let sensorRate = 0;
@@ -148,8 +150,8 @@ async function start() {
 
   showStatus("Kamera und Standort werden abgefragt …");
   const [camera, location] = await Promise.allSettled([
-    startCamera(ui.camera),
-    locate(),
+    isDemo ? startDemoCamera(ui.camera) : startCamera(ui.camera),
+    isDemo ? locateDemo() : locate(),
   ]);
   if (location.status === "fulfilled") {
     position = location.value;
@@ -202,5 +204,6 @@ async function copyReport() {
   }
 }
 
+ui.demo.hidden = !isDemo;
 ui.action.addEventListener("click", start);
 ui.copy.addEventListener("click", copyReport);

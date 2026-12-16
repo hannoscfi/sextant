@@ -54,15 +54,17 @@ export class AttitudeSensor {
     if (event.beta === null || event.gamma === null) {
       return;
     }
+    this.addSample(getCameraAltitude(event.beta, event.gamma));
+  };
+
+  /** Nimmt einen Höhenwinkel auf und verwirft Werte außerhalb des Puffers. */
+  addSample(altitude) {
     const time = performance.now();
-    this.#samples.push({
-      time,
-      altitude: getCameraAltitude(event.beta, event.gamma),
-    });
+    this.#samples.push({ time, altitude });
     while (this.#samples[0].time < time - BUFFER_MS) {
       this.#samples.shift();
     }
-  };
+  }
 
   /** Alle Messwerte seit dem Zeitpunkt `since` (aus performance.now()). */
   getSamplesSince(since) {

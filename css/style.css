@@ -65,6 +65,16 @@ ol {
   padding: 0 var(--space) var(--space);
 }
 
+.header .badge {
+  width: fit-content;
+  margin-block: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 1rem;
+  color: var(--color-accent);
+  font-size: 0.8125rem;
+}
+
 /* Sucher */
 
 .finder {

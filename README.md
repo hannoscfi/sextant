@@ -23,6 +23,7 @@ Alle Daten bleiben im Browser. Es gibt keinen Server und keine externen Biblioth
 - `js/attitude.js`: Lagesensor und Höhenwinkel
 - `js/solar.js`: Sonnenstand nach Meeus, Lichtbrechung
 - `js/camera.js`: Kamerabild
+- `js/demo.js`: simulierte Daten für den Demo-Modus
 - `js/statistics.js`: Mittelwert und Standardabweichung
 - `tests/`: Prüfung der Berechnungen gegen Referenzwerte
 
@@ -32,7 +33,7 @@ Alle Daten bleiben im Browser. Es gibt keinen Server und keine externen Biblioth
 python3 -m http.server 8765
 ```
 
-Danach <http://localhost:8765> öffnen. Auf dem Handy muss die Seite über HTTPS geladen werden, sonst gibt der
+Danach <http://localhost:8765> öffnen, oder <http://localhost:8765/?demo> für simulierte Daten ohne Sensoren. Auf dem Handy muss die Seite über HTTPS geladen werden, sonst gibt der
 Browser Sensoren und Kamera nicht frei.
 
 Tests (benötigt Node.js):
