@@ -14,7 +14,7 @@ documentation are in English. The app uses plain JavaScript without a framework.
 
 The web app determines the location of a smartphone **from the position of the sun**, without GPS. The user aims the
 camera at the sun. From the sun's altitude, its compass direction and the time, the app calculates where on earth the
-user is and shows the result on a nautical chart. The user can then reveal the real GPS location and compare the two.
+user is and shows the result on a globe. The user can then reveal the real GPS location and compare the two.
 
 **Value:** The app turns a centuries-old technique into an experience that takes about a minute. It does not replace a
 navigation device.
@@ -200,7 +200,7 @@ Structured along the quality characteristics of ISO/IEC 25010.
 | NF-23 | M | Controls measure at least 44 × 44 CSS pixels. | Measured in the browser |
 | NF-24 | M | Text has a contrast of at least 4.5:1. Colour is never the only carrier of meaning. | Automated and visual check |
 | NF-25 | S | The app meets WCAG 2.1 AA as far as a camera-based app allows. | Keyboard and VoiceOver run-through |
-| NF-26 | M | The design consistently follows the "nautical chart and brass" style with defined colour roles. | No fixed colours outside the central definitions |
+| NF-26 | M | The design consistently follows Apple's system look (Human Interface Guidelines) in light and dark mode, with defined colour roles. | No fixed colours outside the central definitions |
 | NF-27 | M | The interface is in English and explains technical terms when they first appear. | Visual check |
 
 ### 6.4 Compatibility

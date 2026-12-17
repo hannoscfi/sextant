@@ -1,7 +1,8 @@
 /**
- * Nautical chart on a globe: draws map and measurement and handles input.
+ * Map on a globe: draws map and measurement and handles input.
  */
 
+import { onColorSchemeChange, readColors } from "./colors.js";
 import { getAngularDistance, getDestination, wrapDegrees } from "./geo.js";
 import {
   clipAreas,
@@ -50,6 +51,29 @@ const LABEL = {
 const AREA_LAYERS = Array.from({ length: 12 }, (_, index) => 1 - index / 12);
 /** The glow around the globe reaches this far, in globe radii. */
 const GLOW = 1.08;
+/** Colour roles of the map, --map-... in css/style.css. */
+const COLOR_ROLES = [
+  "sea",
+  "sea-deep",
+  "grid",
+  "grid-land",
+  "rim",
+  "glow",
+  "land",
+  "coast",
+  "border",
+  "night",
+  "label",
+  "halo",
+  "line",
+  "line-halo",
+  "sun",
+  "sun-edge",
+  "area",
+  "fix",
+  "gps",
+  "on-pin",
+];
 
 /** Boxes are given as left, top, right, bottom. */
 const isOverlapping = (a, b) =>
@@ -112,38 +136,19 @@ export class GlobeMap {
     this.#onMove = onMove;
     this.#context = canvas.getContext("2d");
     this.#readColors();
+    // Light and dark mode have their own map colours.
+    onColorSchemeChange(() => {
+      this.#readColors();
+      this.#draw();
+    });
     if (onMove) {
       this.#addControls();
     }
     new ResizeObserver(() => this.#resize()).observe(canvas);
   }
 
-  /** Canvas cannot use CSS classes, so it reads the colour roles itself. */
   #readColors() {
-    const style = getComputedStyle(this.#canvas);
-    for (const name of [
-      "sea",
-      "sea-deep",
-      "grid",
-      "grid-land",
-      "rim",
-      "glow",
-      "land",
-      "coast",
-      "border",
-      "night",
-      "label",
-      "halo",
-      "line",
-      "line-edge",
-      "line-halo",
-      "area",
-      "fix",
-      "gps",
-      "sun",
-    ]) {
-      this.#colors[name] = style.getPropertyValue(`--map-${name}`).trim();
-    }
+    this.#colors = readColors(this.#canvas, "map", COLOR_ROLES);
   }
 
   #resize() {
@@ -395,7 +400,7 @@ export class GlobeMap {
       this.#drawLine(line, colors.grid, 1);
     }
     this.#drawLand(projectAll);
-    // On land the bright lines are invisible, so a dark grid lies on top.
+    // On land the light lines are invisible, so a dark grid lies on top.
     for (const line of grid) {
       this.#drawLine(line, colors["grid-land"], 1);
     }
@@ -409,8 +414,8 @@ export class GlobeMap {
           this.#fillAreas([projectAll(layer)], colors.area);
         }
       }
-      // Dark below bright, so the line stands out on land and on the sea.
-      // A light halo is enough, the line must not outweigh the pins.
+      // A halo below makes the line stand out on land and on the sea. It
+      // stays faint, the line must not outweigh the pins.
       const line = projectAll(circle);
       this.#drawLine(line, colors["line-halo"], 4);
       this.#drawLine(line, colors.line, 2.5, [10, 7]);
@@ -482,7 +487,7 @@ export class GlobeMap {
   #drawSea() {
     const context = this.#context;
     const radius = this.#radius;
-    // A thin atmosphere separates the dark sea from the dark background.
+    // A thin atmosphere separates the sea from the background.
     const glow = context.createRadialGradient(
       0,
       0,
@@ -643,7 +648,7 @@ export class GlobeMap {
     context.textBaseline = "middle";
     context.lineWidth = 3;
 
-    context.font = "600 13px Georgia, serif";
+    context.font = "600 13px system-ui, sans-serif";
     const sides = ["right", "left", "below"];
     const drawn = new Set();
     for (const { name, vector } of named) {
@@ -657,7 +662,7 @@ export class GlobeMap {
         covered.push(box);
       }
     }
-    context.font = "13px Georgia, serif";
+    context.font = "13px system-ui, sans-serif";
     for (const { name, rank, vector } of this.#world.cities) {
       if (rank > maxRank) {
         break;
@@ -737,9 +742,9 @@ export class GlobeMap {
         rays.moveTo(x * 11, y * 11);
         rays.lineTo(x * 16, y * 16);
       }
-      // Dark below bright, as with the circle, to stand out on land.
+      // Dark below bright, so the yellow stands out on the pale land.
       context.lineCap = "round";
-      context.strokeStyle = this.#colors["line-edge"];
+      context.strokeStyle = this.#colors["sun-edge"];
       context.lineWidth = 5;
       context.stroke(rays);
       context.lineWidth = 3;
@@ -765,13 +770,13 @@ export class GlobeMap {
       context.lineTo(0, 0);
       context.closePath();
       context.fillStyle = color;
-      context.strokeStyle = this.#colors.halo;
+      context.strokeStyle = this.#colors["on-pin"];
       context.lineWidth = 2;
       context.fill();
       context.stroke();
       context.beginPath();
       context.arc(0, PIN.head, 4, 0, 2 * Math.PI);
-      context.fillStyle = this.#colors.halo;
+      context.fillStyle = this.#colors["on-pin"];
       context.fill();
     });
   }
@@ -837,11 +842,11 @@ export class GlobeMap {
         LABEL.height / 2,
       );
       context.fillStyle = color;
-      context.strokeStyle = this.#colors.halo;
+      context.strokeStyle = this.#colors["on-pin"];
       context.lineWidth = 2;
       context.stroke();
       context.fill();
-      context.fillStyle = this.#colors.halo;
+      context.fillStyle = this.#colors["on-pin"];
       context.fillText(label, (left + right) / 2, (top + bottom) / 2 + 0.5);
     }
     context.globalAlpha = 1;

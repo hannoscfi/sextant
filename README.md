@@ -34,11 +34,12 @@ sighting, and a short history of the sextant.
 |---|---|
 | `DeviceOrientationEvent` | Altitude angle and compass direction of the rear camera |
 | `getUserMedia` | Camera image as viewfinder |
-| Canvas | Globe and rotating brass degree scale |
+| Canvas | Globe and rotating degree scale |
 | Geolocation | Real location for comparison |
 | `<dialog>`, SVG, MathML | Guide with interactive drawings and formula |
 | Pointer Events | Turning and zooming the globe with one or two fingers |
 | History API | The back button leads to the previous screen instead of leaving the page |
+| `prefers-color-scheme`, `light-dark()` | Light and dark mode after the system setting, the viewfinder always dark |
 
 All data stays in the browser. There is no server and there are no external libraries.
 
@@ -72,6 +73,7 @@ Device and display:
 - `js/map.js`: draws the globe and handles input
 - `js/world.js`: loads the map, with timeout and retries
 - `js/scale.js`, `js/format.js`: degree scale, numbers and units
+- `js/colors.js`: colour roles from the CSS for the canvas drawings
 
 Data and tests:
 
@@ -110,7 +112,7 @@ consistency. It led to these changes:
 
 - **Flows:** a back arrow on the result, "Show my last result" on the start screen, a way out of the demo, a step
   counter in the viewfinder, and "Aim again" as the main button whenever GPS would not help.
-- **Instrument:** the compass rose got a brass band with engraved degrees like the crosshair, and all pointers share one
+- **Instrument:** the compass rose got a band with engraved degrees like the crosshair, and all pointers share one
   style. The city named in the headline is always labelled on the map.
 - **Motion:** screens fade in, the guide rises and sinks away, buttons give way when pressed, waiting buttons breathe,
   late notices fade in, the GPS pin drops in, and the arm of the emblem swings once. Durations are 150, 280 and 900 ms.
@@ -146,6 +148,32 @@ accessibility) and one checker each:
   result, only its text changes; the map or camera image fades in. A copy of the old text stays in the same grid cell
   until it has left (`js/transition.js`), the movement itself is a CSS keyframe animation. With reduced motion, the
   texts only cross-fade.
+
+## Colours: Apple's system look
+
+Also on 17 Dec 2026, on the owner's request, the "nautical chart and brass" look (dark navy, brass, serif headings) gave
+way to a clean look after Apple's Human Interface Guidelines (pages Color, Dark Mode, Materials, Typography,
+Accessibility). The trigger: the round buttons on the map were hard to see against the globe.
+
+- **Light and dark** follow the system setting. All colours are roles in `:root` of `css/style.css`, each written once
+  as `light-dark(light, dark)`. `color-scheme: light dark` lets the browser pick, and the viewfinder sets
+  `color-scheme: dark`, because a bright panel next to the sky would dazzle, as in the iOS camera. Only CSS resolves
+  `light-dark()`, so the canvas drawings read their colours through `js/colors.js` and redraw when the system switches.
+- **Colours** are Apple's system colours: white or black background, grey cards, system blue for actions. The blue is a
+  little darker than Apple's (`#0071EC`), because white text on `#007AFF` only reaches 4.0:1. Secondary text is
+  `#6C6C70` instead of Apple's grey for the same reason.
+- **Buttons over images** (map tools, back button, legend) use a blurred, nearly opaque material with a soft shadow,
+  like Apple Maps. Their symbols keep at least 6.5:1 even over a white sky. Elsewhere round buttons are grey circles
+  like the close button of iOS sheets. With "Increase contrast" the material becomes solid and grey text darker.
+- **Instrument:** crosshair, compass rose and degree scale are white with dark edges like the guides of the iOS camera;
+  yellow marks pointers and the index, red marks north as in Apple's compass. The degree scale looks like the zoom dial
+  of the camera: white numbers on a band of 60 % black, which keeps 4.5:1 even over a white sky.
+- **Globe** in Apple Maps colours: blue sea, pale land, labels with a halo in the colour of the ground. The circle is
+  dark orange on the light map and yellow on the dark one, at least 3:1 against sea and land.
+- **Type:** the system font (San Francisco on Apple devices) throughout. Weight and size carry the hierarchy.
+
+Every text colour was checked against its background in both modes: at least 4.5:1, mostly far above. The simulated
+camera image of the demo keeps its own landscape colours.
 
 ## Running the app
 

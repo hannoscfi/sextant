@@ -6,7 +6,17 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0d1b2a" />
+    <!-- Colour of the browser bar, as the background of the start screen. -->
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#000000"
+      media="(prefers-color-scheme: dark)"
+    />
     <title>Sextant</title>
     <meta
       name="description"
@@ -72,17 +82,17 @@
       </div>
     </main>
 
-    <main id="finder" class="screen" hidden>
+    <main id="finder" class="screen screen--camera" hidden>
       <div class="view">
         <video id="camera" class="view__video" playsinline muted></video>
 
         <!-- Replaces the crosshair while the phone lies flat. The marks are
              dashes: pathLength makes one unit of the circle one degree. -->
         <svg class="rose" viewBox="-104 -104 208 208" aria-hidden="true">
-          <!-- Outside the turning group, so the light on the brass stays. -->
+          <!-- Outside the turning group: only marks and letters turn. -->
           <circle class="rose__rim" r="99" />
           <circle class="rose__band-outline" r="91" />
-          <circle class="rose__band" r="91" stroke="url(#brass)" />
+          <circle class="rose__band" r="91" />
           <g id="rose">
             <circle class="rose__marks" r="94" pathLength="360" />
             <circle class="rose__marks--large" r="91" pathLength="360" />
@@ -97,7 +107,7 @@
           <path class="rose__pointer" d="M-6 -103H6L0 -91Z" />
         </svg>
 
-        <!-- Brass ring like the limb of a sextant. Dark outlines keep it
+        <!-- White ring like the limb of a sextant. Dark outlines keep it
              visible against a bright sky. The centre stays free for the sun. -->
         <svg
           id="crosshair"
@@ -105,16 +115,8 @@
           viewBox="-80 -80 160 160"
           aria-hidden="true"
         >
-          <defs>
-            <linearGradient id="brass" x2="1" y2="1">
-              <stop class="brass__light" offset="0" />
-              <stop class="brass__middle" offset="0.45" />
-              <stop class="brass__dark" offset="0.75" />
-              <stop class="brass__middle" offset="1" />
-            </linearGradient>
-          </defs>
           <circle class="crosshair__outline" r="44" />
-          <circle class="crosshair__ring" r="44" stroke="url(#brass)" />
+          <circle class="crosshair__ring" r="44" />
           <circle class="crosshair__marks" r="44" pathLength="360" />
           <g class="crosshair__cross">
             <path

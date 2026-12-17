@@ -415,7 +415,7 @@ export class Finder {
     };
   }
 
-  /** Moves brass scale and bubble to the current angles on every frame. */
+  /** Moves degree scale and bubble to the current angles on every frame. */
   #animate(session) {
     if (session !== this.#session) {
       return;

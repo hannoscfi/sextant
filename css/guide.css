@@ -13,7 +13,7 @@
   padding: 0 var(--pad-right) max(var(--space-6), env(safe-area-inset-bottom))
     var(--pad-left);
   border: 0;
-  background: var(--color-background);
+  background: var(--color-elevated);
   color: var(--color-text);
   /* The screen below must not scroll along. */
   overscroll-behavior: contain;
@@ -52,8 +52,8 @@
   margin-inline: calc(-1 * var(--pad-left)) calc(-1 * var(--pad-right));
   padding: max(var(--edge), env(safe-area-inset-top)) var(--edge-right)
     var(--space-3) var(--pad-left);
-  border-bottom: 3px solid var(--color-accent);
-  background: var(--color-background);
+  border-bottom: 1px solid var(--color-separator);
+  background: var(--color-elevated);
 }
 
 /* Centred sheet: far away from any notch. */
@@ -67,8 +67,8 @@
 
 /* Smaller than the section headings, which name the content. */
 .guide__header h2 {
-  color: var(--color-accent);
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 
 .guide__section {
@@ -83,12 +83,12 @@
 }
 
 .guide h4 {
-  color: var(--color-accent-light);
   font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .guide__label {
-  color: var(--color-accent);
+  color: var(--color-muted);
 }
 
 .guide__sources {
@@ -98,7 +98,7 @@
 .guide__sources a {
   display: inline-block;
   padding: 0.25rem 0;
-  color: inherit;
+  color: var(--color-tint);
 }
 
 /* Drawings with a slider */
@@ -108,7 +108,7 @@
   gap: 0.75rem;
   padding: var(--space);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-card);
 }
 
 .figure__side,
@@ -131,9 +131,8 @@
 }
 
 .slider output {
-  color: var(--color-accent-light);
-  font-family: var(--font-display);
   font-size: 1.375rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -148,7 +147,8 @@
   touch-action: pan-y;
 }
 
-/* Earth from the side */
+/* Earth from the side. Blue shows what the slider changes, the same blue
+   as the slider. */
 
 .figure__side {
   fill: none;
@@ -178,7 +178,7 @@
 }
 
 .side__distance {
-  stroke: var(--color-accent);
+  stroke: var(--color-tint);
   stroke-width: 6;
 }
 
@@ -209,8 +209,8 @@
 }
 
 .calculation li::marker {
-  color: var(--color-accent);
-  font-family: var(--font-display);
+  color: var(--color-muted);
+  font-weight: 600;
 }
 
 .calculation__value {
@@ -236,12 +236,12 @@
 }
 
 .triangle__earth {
-  fill: var(--color-surface);
+  fill: var(--color-card);
 }
 
 .triangle__sides {
-  fill: var(--color-accent-wash);
-  stroke: var(--color-accent);
+  fill: var(--color-fill);
+  stroke: var(--color-tint);
   stroke-linejoin: round;
   stroke-width: 2.5;
 }
@@ -252,7 +252,7 @@
 }
 
 .triangle__points {
-  fill: var(--color-accent-light);
+  fill: var(--color-text);
 }
 
 .triangle__labels {
@@ -292,11 +292,11 @@
 
 .errors__pin {
   fill: var(--map-fix);
-  stroke: var(--map-halo);
+  stroke: var(--map-on-pin);
 }
 
 .errors__pin-hole {
-  fill: var(--map-halo);
+  fill: var(--map-on-pin);
 }
 
 .errors__arrows {
@@ -326,7 +326,7 @@
   bottom: -0.5rem;
   left: 0.3125rem;
   width: 2px;
-  background: var(--color-accent);
+  background: var(--color-separator);
   content: "";
 }
 
@@ -344,14 +344,16 @@
   left: 0;
   width: 0.75rem;
   height: 0.75rem;
-  border: 2px solid var(--color-accent);
+  border: 2px solid var(--color-muted);
   border-radius: 50%;
-  background: var(--color-background);
+  background: var(--color-elevated);
   content: "";
 }
 
+/* Sumner's idea, which the app uses, in the colour of the app. */
 .timeline .timeline__highlight::after {
-  background: var(--color-accent);
+  border-color: var(--color-tint);
+  background: var(--color-tint);
 }
 
 /* Phone in landscape: drawing and slider fit on the screen together. */

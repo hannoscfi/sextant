@@ -1,7 +1,11 @@
 /**
- * Brass scale: a wheel at the right edge that turns as the phone tilts.
- * As on a real sextant, the angle is read at a fixed index mark.
+ * Degree scale: a wheel at the right edge that turns as the phone tilts.
+ * As on a real sextant, the angle is read at a fixed index mark. It looks
+ * like the zoom dial of the iOS camera: a dark translucent band with white
+ * marks and a yellow index.
  */
+
+import { readColors } from "./colors.js";
 
 /** Distance between two degree marks along the wheel in CSS pixels. */
 const PIXELS_PER_DEGREE = 11;
@@ -9,18 +13,15 @@ const BAND_WIDTH = 52;
 /** Space to the left of the wheel for the index mark. */
 const MARKER_WIDTH = 16;
 
-const COLORS = {
-  brassDark: "#8a6224",
-  brass: "#c89a48",
-  brassLight: "#f0d28e",
-  engraving: "#2a1b05",
-  marker: "#fff8e6",
-  index: "#9c1f14",
-};
+/** Colour roles of the instrument, --color-... in css/style.css. */
+const COLOR_ROLES = ["instrument", "pointer", "outline", "dim"];
+/** Opacity of the thin white edges of the band. */
+const EDGE_ALPHA = 0.35;
 
 export class AltitudeScale {
   #canvas;
   #context;
+  #colors;
   #width = 0;
   #height = 0;
 
@@ -28,6 +29,8 @@ export class AltitudeScale {
   constructor(canvas) {
     this.#canvas = canvas;
     this.#context = canvas.getContext("2d");
+    // The viewfinder is always dark, so the colours never change.
+    this.#colors = readColors(canvas, "color", COLOR_ROLES);
     new ResizeObserver(() => this.#resize()).observe(canvas);
     this.#resize();
   }
@@ -60,24 +63,20 @@ export class AltitudeScale {
     context.restore();
   }
 
+  /** Dark enough for white marks on a bright sky, the image shows through. */
   #drawBand(radius) {
     const context = this.#context;
     const inner = radius - BAND_WIDTH;
-    const brass = context.createRadialGradient(0, 0, inner, 0, 0, radius);
-    brass.addColorStop(0, COLORS.brassDark);
-    brass.addColorStop(0.12, COLORS.brass);
-    brass.addColorStop(0.55, COLORS.brassLight);
-    brass.addColorStop(0.92, COLORS.brass);
-    brass.addColorStop(1, COLORS.brassDark);
-
     context.beginPath();
     context.arc(0, 0, radius, 0, 2 * Math.PI);
     context.arc(0, 0, inner, 0, 2 * Math.PI, true);
-    context.fillStyle = brass;
+    context.fillStyle = this.#colors.dim;
     context.fill();
-    context.strokeStyle = COLORS.engraving;
-    context.lineWidth = 1.5;
+    context.globalAlpha = EDGE_ALPHA;
+    context.strokeStyle = this.#colors.instrument;
+    context.lineWidth = 1;
     context.stroke();
+    context.globalAlpha = 1;
   }
 
   #drawDegrees(radius, altitude) {
@@ -86,9 +85,9 @@ export class AltitudeScale {
     const first = Math.max(-90, Math.floor(altitude - visible / 2));
     const last = Math.min(90, Math.ceil(altitude + visible / 2));
 
-    context.strokeStyle = COLORS.engraving;
-    context.fillStyle = COLORS.engraving;
-    context.font = "bold 14px Georgia, serif";
+    context.strokeStyle = this.#colors.instrument;
+    context.fillStyle = this.#colors.instrument;
+    context.font = "600 14px system-ui, sans-serif";
     context.textAlign = "center";
     context.textBaseline = "middle";
 
@@ -114,7 +113,7 @@ export class AltitudeScale {
     context.beginPath();
     context.moveTo(-radius, 0);
     context.lineTo(-radius + 18, 0);
-    context.strokeStyle = COLORS.index;
+    context.strokeStyle = this.#colors.pointer;
     context.lineWidth = 2.5;
     context.stroke();
 
@@ -123,9 +122,9 @@ export class AltitudeScale {
     context.lineTo(-radius - 13, -8);
     context.lineTo(-radius - 13, 8);
     context.closePath();
-    context.fillStyle = COLORS.marker;
+    context.fillStyle = this.#colors.pointer;
     context.fill();
-    context.strokeStyle = COLORS.engraving;
+    context.strokeStyle = this.#colors.outline;
     context.lineWidth = 1.5;
     context.stroke();
   }

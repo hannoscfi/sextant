@@ -1,46 +1,79 @@
-/* Colour roles: components use only these variables, never fixed colours. */
+/* Colour roles: components use only these variables, never fixed colours.
+   They follow Apple's system colours (HIG: Color, Dark Mode). light-dark()
+   picks the first value in light mode and the second in dark mode, so one
+   list serves both. Which one applies is set by color-scheme: the system
+   setting everywhere, always dark in the viewfinder (.screen--camera). */
 :root {
-  --color-background: #0d1b2a;
-  --color-surface: #16283b;
-  --color-line: #1b3045;
-  --color-text: #f3ead7;
-  --color-muted: #b4c1cd;
-  --color-accent: #e0b15a;
-  --color-accent-light: #f6dc9f;
-  --color-accent-dark: #a5752a;
-  --color-on-accent: #1d1503;
-  --color-outline: rgb(6 14 23 / 85%);
-  --color-scrim: rgb(6 14 23 / 70%);
-  --color-north: #e8796a;
-  /* The red of the index line on the degree scale. */
-  --color-index: #9c1f14;
+  --color-background: light-dark(#ffffff, #000000);
+  /* Cards on the background, and the background of the views. */
+  --color-surface: light-dark(#f2f2f7, #1c1c1e);
+  /* Sheets and dialogs. In dark mode they are lighter than the screen. */
+  --color-elevated: light-dark(#ffffff, #1c1c1e);
+  /* Cards inside a sheet. */
+  --color-card: light-dark(#f2f2f7, #2c2c2e);
+  --color-text: light-dark(#000000, #ffffff);
+  /* Secondary text, darker than Apple's grey to reach 4.5:1 on cards. */
+  --color-muted: light-dark(#6c6c70, #aeaeb2);
+  --color-separator: light-dark(rgb(60 60 67 / 29%), rgb(84 84 88 / 65%));
+  /* Grey fill of secondary buttons and round tools. */
+  --color-fill: light-dark(rgb(120 120 128 / 12%), rgb(120 120 128 / 24%));
+  /* System blue, a little darker, so white text on it reaches 4.5:1. */
+  --color-accent: light-dark(#0071ec, #0974df);
+  --color-on-accent: #ffffff;
+  /* Blue for text, links and the focus ring. */
+  --color-tint: light-dark(#0062ce, #3f9eff);
+  --color-danger: light-dark(#d70015, #ff6961);
+  /* Only for the sun in the emblem, it carries no meaning. */
+  --color-sun: light-dark(#ff9500, #ff9f0a);
+  --color-scrim: rgb(0 0 0 / 40%);
+  --color-shadow: rgb(0 0 0 / 18%);
+  /* Translucent material for controls over the camera image or the globe,
+     like the buttons in Apple Maps. Blurred behind, see .view .tool. */
+  --color-material: light-dark(rgb(255 255 255 / 80%), rgb(30 30 32 / 72%));
+  --color-material-edge: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 14%));
 
-  --map-sea: #24506f;
-  --map-sea-deep: #10283d;
-  --map-grid: rgb(243 234 215 / 12%);
-  --map-grid-land: rgb(109 85 40 / 22%);
-  --map-rim: rgb(224 177 90 / 60%);
-  --map-glow: rgb(74 130 170 / 35%);
-  --map-land: #d8c395;
-  --map-coast: #6d5528;
-  --map-border: rgb(109 85 40 / 55%);
-  --map-night: rgb(6 14 23 / 42%);
-  --map-label: #2a1b05;
-  --map-halo: #f3ead7;
-  --map-line: #ffd34d;
-  --map-line-edge: #3d2a05;
-  --map-line-halo: rgb(61 42 5 / 55%);
+  /* The instrument in the viewfinder: white lines with a dark edge, like the
+     guides of the iOS camera. Yellow marks what moves or points. */
+  --color-instrument: #ffffff;
+  --color-outline: rgb(0 0 0 / 35%);
+  --color-engraving: rgb(0 0 0 / 60%);
+  --color-pointer: #ffd60a;
+  /* Red north, as in Apple's compass. */
+  --color-north: #ff453a;
+  /* Behind white numbers on the camera image. Darker than the scrim, so
+     they keep 4.5:1 even over a white sky or floor. */
+  --color-dim: rgb(0 0 0 / 60%);
+
+  /* Globe (js/map.js) and the drawings of the guide. Apple Maps colours:
+     blue sea, pale land, labels with a halo in the colour of the ground. */
+  --map-space: light-dark(#e9eef4, #000000);
+  --map-sea: light-dark(#a6d4f7, #1d3a55);
+  --map-sea-deep: light-dark(#72b4e8, #0e1e2e);
+  --map-grid: light-dark(rgb(255 255 255 / 45%), rgb(255 255 255 / 12%));
+  --map-grid-land: light-dark(rgb(60 60 67 / 12%), rgb(255 255 255 / 10%));
+  --map-rim: light-dark(rgb(0 64 128 / 25%), rgb(255 255 255 / 25%));
+  --map-glow: light-dark(rgb(0 122 255 / 18%), rgb(100 170 255 / 28%));
+  --map-land: light-dark(#f7f4ec, #3a3a3c);
+  --map-coast: light-dark(#a9b9c6, #5e6b78);
+  --map-border: light-dark(rgb(142 142 147 / 70%), rgb(174 174 178 / 45%));
+  --map-night: light-dark(rgb(0 20 50 / 16%), rgb(0 0 0 / 45%));
+  --map-label: light-dark(#1c1c1e, #ebebf0);
+  --map-halo: light-dark(#ffffff, #000000);
+  /* The circle: dark orange on the light map, yellow on the dark one. */
+  --map-line: light-dark(#c93400, #ffd60a);
+  --map-line-halo: light-dark(rgb(255 255 255 / 75%), rgb(0 0 0 / 55%));
+  --map-sun: light-dark(#ffcc00, #ffd60a);
+  --map-sun-edge: light-dark(rgb(0 0 0 / 45%), rgb(0 0 0 / 70%));
   /* Painted several times on top of each other, so it gets darker inside. */
-  --map-area: rgb(176 42 28 / 4.5%);
+  --map-area: light-dark(rgb(215 0 21 / 3.5%), rgb(255 69 58 / 5%));
   /* The same colours as one, for the legend. */
-  --map-area-mixed: #c88463;
-  --map-fix: #b02a1c;
-  --map-gps: #1b5fb8;
-  --map-sun: #ffd34d;
-  --map-angle: rgb(255 211 77 / 35%);
-  --color-accent-wash: rgb(224 177 90 / 15%);
+  --map-area-mixed: light-dark(#eb8f8f, #a8443d);
+  /* Pins carry white text, so both colours reach 4.5:1 with white. */
+  --map-fix: #d70015;
+  --map-gps: light-dark(#0071ec, #0974df);
+  --map-on-pin: #ffffff;
+  --map-angle: rgb(255 204 0 / 35%);
 
-  --font-display: Georgia, "Times New Roman", serif;
   --leading-tight: 1.2;
 
   /* Spacing scale. Every distance uses one of these steps. */
@@ -79,7 +112,18 @@
   --stagger: 35ms;
   --press: 0.97;
 
-  color-scheme: dark;
+  color-scheme: light dark;
+}
+
+/* With "Increase contrast", secondary text and lines get darker and the
+   translucent material becomes solid. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-muted: light-dark(#3a3a3c, #d1d1d6);
+    --color-separator: light-dark(rgb(60 60 67 / 70%), rgb(235 235 245 / 50%));
+    --color-material: var(--color-elevated);
+    --color-material-edge: var(--color-separator);
+  }
 }
 
 *,
@@ -92,8 +136,11 @@ body {
   margin: 0;
   background: var(--color-background);
   color: var(--color-text);
+  /* San Francisco on Apple devices, the system font elsewhere. The canvas
+     drawings use the same list. */
   font-family: system-ui, sans-serif;
   line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -108,12 +155,15 @@ figure {
   margin: 0;
 }
 
+/* Weight and size carry the hierarchy, as in Apple's text styles. Large
+   titles are set a little tighter. */
 h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-display);
+  font-weight: 700;
   line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
 }
 
 /* Shared elements */
@@ -125,9 +175,9 @@ h4 {
   width: 100%;
   min-height: 3.75rem;
   padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--color-accent);
+  border: 0;
   border-radius: var(--radius-pill);
-  background: linear-gradient(var(--color-accent-light), var(--color-accent));
+  background: var(--color-accent);
   color: var(--color-on-accent);
   font: inherit;
   font-size: 1.125rem;
@@ -156,13 +206,15 @@ h4 {
   animation: breathe var(--time-slow) ease-in-out infinite alternate;
 }
 
+/* Grey with a blue label, like Apple's "gray" button style: clearly a
+   button, but quieter than the main action. */
 .button--quiet {
-  background: transparent;
-  color: var(--color-accent);
+  background: var(--color-fill);
+  color: var(--color-tint);
 }
 
 .button:disabled {
-  opacity: 0.55;
+  opacity: 0.4;
   cursor: default;
 }
 
@@ -171,21 +223,23 @@ h4 {
   padding: var(--space-2) var(--space-4);
   border: 0;
   background: none;
-  color: var(--color-accent-light);
+  color: var(--color-tint);
   font: inherit;
   text-align: center;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-decoration: none;
   cursor: pointer;
 }
 
 /* A link inside a line of text. It stays as small as the word, so the line
    keeps its height and the focus ring does not cover the title above. */
+/* Underlined, because blue alone is too close to the grey text around. */
 .link--inline {
   position: relative;
   min-height: 0;
   margin-left: var(--space-2);
   padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* Invisible, larger touch area around the word (about 66 x 47 px). */
@@ -197,7 +251,7 @@ h4 {
 
 .button:focus-visible,
 .link:focus-visible {
-  outline: 3px solid var(--color-text);
+  outline: 3px solid var(--color-tint);
   outline-offset: 3px;
 }
 
@@ -212,19 +266,41 @@ h4 {
   height: var(--tool);
   padding: 0;
   place-items: center;
-  border: 1px solid var(--color-accent);
+  border: 0;
   border-radius: 50%;
-  background: var(--color-background);
-  color: var(--color-accent);
+  /* Grey circle with a dark symbol, like the close buttons of iOS sheets. */
+  background: var(--color-fill);
+  color: var(--color-text);
   cursor: pointer;
   touch-action: manipulation;
 }
 
-/* The dark ring around the light one makes it visible on the light land. */
+/* Over the camera image or the globe the grey would vanish. There the
+   buttons get a blurred, nearly opaque material and a soft shadow, like the
+   buttons in Apple Maps. The symbol keeps 6.5:1 even over a white sky. */
+.view .tool,
+.view .badge,
+.legend {
+  background: var(--color-material);
+  box-shadow:
+    0 0 0 0.5px var(--color-material-edge),
+    0 2px 10px var(--color-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Without transparency the material becomes solid. */
+@media (prefers-reduced-transparency: reduce) {
+  .view .tool,
+  .view .badge,
+  .legend {
+    background: var(--color-elevated);
+  }
+}
+
 .tool:focus-visible {
-  outline: 3px solid var(--color-text);
+  outline: 3px solid var(--color-tint);
   outline-offset: 2px;
-  box-shadow: 0 0 0 8px var(--color-background);
 }
 
 /* These only receive the focus from the app, so that screen readers continue
@@ -246,23 +322,24 @@ h4 {
   width: fit-content;
   /* Slim on purpose, so it stays lighter than the buttons next to it. */
   padding: 0.125rem var(--space-3);
-  border: 1px solid var(--color-accent);
   border-radius: var(--radius-pill);
-  color: var(--color-accent);
-  font-size: 0.875rem;
+  background: var(--color-fill);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
-/* Note with a brass rule, as on the start screen and in the guide. */
+/* Note on a grey card, as on the start screen and in the guide. */
 .note {
   padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-s);
   background: var(--color-surface);
   text-align: left;
 }
 
 /* The text starts where the text of the numbered steps above starts. */
 .warning {
-  padding-left: calc(var(--indent) - 3px);
+  padding-left: var(--indent);
 }
 
 .hint {
@@ -270,7 +347,7 @@ h4 {
 }
 
 .is-error {
-  color: var(--color-accent-light);
+  color: var(--color-danger);
   font-weight: 600;
 }
 
@@ -282,11 +359,11 @@ h4 {
 }
 
 .steps li::marker {
-  color: var(--color-accent);
-  font-family: var(--font-display);
+  color: var(--color-muted);
+  font-weight: 600;
 }
 
-/* Start screen, with the grid of a nautical chart as background */
+/* Start screen */
 
 .intro {
   position: relative;
@@ -303,11 +380,7 @@ h4 {
     max(var(--gutter), env(safe-area-inset-right))
     max(var(--gutter), env(safe-area-inset-bottom))
     max(var(--gutter), env(safe-area-inset-left));
-  background:
-    linear-gradient(var(--color-line) 1px, transparent 1px) 0 0 / 100% 5rem,
-    linear-gradient(90deg, var(--color-line) 1px, transparent 1px) 50% 0 / 5rem
-      100%,
-    var(--color-background);
+  background: var(--color-background);
   text-align: center;
 }
 
@@ -332,6 +405,7 @@ h4 {
 .intro h1 {
   font-size: 3rem;
   line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .intro__help {
@@ -340,10 +414,11 @@ h4 {
   right: max(var(--edge), env(safe-area-inset-right));
 }
 
+/* Drawn in the text colour like a symbol, only the sun has a colour. */
 .intro__emblem {
   width: min(13rem, 24vh);
   fill: none;
-  stroke: var(--color-accent);
+  stroke: var(--color-text);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 4;
@@ -351,11 +426,16 @@ h4 {
 
 .emblem__sun,
 .emblem__pivot {
-  fill: var(--color-accent-light);
+  fill: var(--color-text);
   stroke: none;
 }
 
+.emblem__sun {
+  fill: var(--color-sun);
+}
+
 .emblem__rays {
+  stroke: var(--color-sun);
   stroke-width: 2.5;
 }
 
@@ -364,14 +444,13 @@ h4 {
 }
 
 .emblem__ticks {
-  stroke: var(--color-on-accent);
+  stroke: var(--color-background);
   stroke-dasharray: 1.5 6;
   stroke-linecap: butt;
   stroke-width: 7;
 }
 
 .emblem__arm {
-  stroke: var(--color-accent-light);
   stroke-width: 5;
   /* The pivot at the top, in units of the drawing. */
   transform-origin: 100px 20px;
@@ -384,6 +463,15 @@ h4 {
 
 /* Finder and chart: image and controls share the whole screen.
    They never overlap, so the crosshair always stays visible. */
+
+/* The viewfinder is always dark, like the iOS camera: a bright panel next
+   to the sky would dazzle, and the white instrument needs a dark frame. */
+.screen--camera {
+  color-scheme: dark;
+  /* Declared again: an inherited colour was already resolved to light mode
+     where it was declared, on the body. */
+  color: var(--color-text);
+}
 
 .screen {
   position: fixed;
@@ -419,10 +507,6 @@ h4 {
   display: flex;
   gap: var(--edge);
   align-items: center;
-}
-
-.view__top .badge {
-  background: var(--color-background);
 }
 
 .view__notice {
@@ -486,22 +570,23 @@ h4 {
 /* The dark disc keeps the rose readable on any floor, the camera image still
    shines through. */
 .rose__rim {
-  fill: var(--color-scrim);
+  fill: var(--color-dim);
 }
 
-/* A brass band like the ring of the crosshair, with engraved degrees. */
+/* A white band like the ring of the crosshair, with engraved degrees. */
 .rose__band-outline {
   stroke: var(--color-outline);
   stroke-width: 18;
 }
 
 .rose__band {
+  stroke: var(--color-instrument);
   stroke-width: 15;
 }
 
 .rose__marks,
 .rose__marks--large {
-  stroke: var(--color-on-accent);
+  stroke: var(--color-engraving);
   stroke-dasharray: 0.8 9.2;
   stroke-dashoffset: 0.4;
   stroke-width: 8;
@@ -514,9 +599,9 @@ h4 {
 }
 
 .rose__letters {
-  fill: var(--color-text);
-  font-family: var(--font-display);
+  fill: var(--color-instrument);
   font-size: 20px;
+  font-weight: 600;
   dominant-baseline: central;
   text-anchor: middle;
 }
@@ -526,12 +611,12 @@ h4 {
 }
 
 .rose__needle {
-  fill: var(--color-index);
+  fill: var(--color-north);
 }
 
 /* All pointers of the instrument share fill and outline. */
 .rose__pointer {
-  fill: var(--color-accent-light);
+  fill: var(--color-pointer);
   stroke: var(--color-outline);
   stroke-linejoin: round;
   stroke-width: 1.5;
@@ -555,24 +640,13 @@ h4 {
 }
 
 .crosshair__ring {
+  stroke: var(--color-instrument);
   stroke-width: 6;
-}
-
-.brass__light {
-  stop-color: var(--color-accent-light);
-}
-
-.brass__middle {
-  stop-color: var(--color-accent);
-}
-
-.brass__dark {
-  stop-color: var(--color-accent-dark);
 }
 
 /* Engraved degrees, one every 10 degrees. */
 .crosshair__marks {
-  stroke: var(--color-on-accent);
+  stroke: var(--color-engraving);
   stroke-dasharray: 1 9;
   stroke-dashoffset: 0.5;
   stroke-width: 3;
@@ -584,12 +658,12 @@ h4 {
 }
 
 .crosshair__hairs {
-  stroke: var(--color-accent-light);
+  stroke: var(--color-instrument);
   stroke-width: 1.75;
 }
 
 .crosshair__pointers {
-  fill: var(--color-accent-light);
+  fill: var(--color-pointer);
   stroke: var(--color-outline);
   stroke-linejoin: round;
   stroke-width: 1.5;
@@ -597,8 +671,8 @@ h4 {
 
 /* Spirit level: the bubble only appears while the phone has to lie flat. */
 .crosshair__bubble {
-  fill: var(--color-accent);
-  stroke: var(--color-background);
+  fill: var(--color-pointer);
+  stroke: var(--color-outline);
   stroke-width: 2;
 }
 
@@ -632,8 +706,8 @@ h4 {
 }
 
 .crosshair__progress {
-  /* Brighter than the brass ring next to it. */
-  stroke: var(--color-text);
+  /* Yellow, so it stands apart from the white ring next to it. */
+  stroke: var(--color-pointer);
   /* The gap is a little longer than the circle: with equal lengths a hairline
      of the dash would remain visible at the start. */
   stroke-dasharray: 1 1.1;
@@ -666,7 +740,7 @@ h4 {
   justify-items: center;
   padding: var(--space-3) var(--gutter)
     max(var(--space-4), env(safe-area-inset-bottom));
-  border-top: 3px solid var(--color-accent);
+  border-top: 1px solid var(--color-separator);
   /* Texts sliding in and out of a step must not widen the page. */
   overflow: clip;
   text-align: center;
@@ -713,8 +787,8 @@ h4 {
 
 /* Read at arm's length in bright light, so it is large. */
 .instruction {
-  font-family: var(--font-display);
   font-size: 1.375rem;
+  font-weight: 600;
   line-height: var(--leading-tight);
 }
 
@@ -729,12 +803,12 @@ h4 {
 }
 
 .result__label {
-  color: var(--color-accent);
+  color: var(--color-muted);
 }
 
 .result__value {
-  font-family: var(--font-display);
   font-size: 2rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
   line-height: var(--leading-tight);
 }
@@ -745,10 +819,11 @@ h4 {
   width: min(100% - 2rem, 32rem);
   max-height: calc(100dvh - 2rem);
   padding: var(--gutter);
-  border: 1px solid var(--color-accent);
+  border: 0;
   border-radius: var(--radius);
-  background: var(--color-background);
+  background: var(--color-elevated);
   color: var(--color-text);
+  box-shadow: 0 10px 40px var(--color-shadow);
 }
 
 .details[open] {
@@ -775,7 +850,7 @@ h4 {
 .facts div {
   padding: var(--space-3);
   border-radius: var(--radius-s);
-  background: var(--color-surface);
+  background: var(--color-card);
 }
 
 /* Coordinates need a whole row, or they break after the comma. */
@@ -855,7 +930,7 @@ h4 {
     width: 36%;
     padding-left: max(var(--gutter), env(safe-area-inset-left));
     border-top: 0;
-    border-right: 3px solid var(--color-accent);
+    border-right: 1px solid var(--color-separator);
   }
 
   /* The narrow column still has room for two buttons side by side. */
@@ -944,7 +1019,7 @@ h4 {
     align-content: center;
     width: 24rem;
     border-top: 0;
-    border-right: 3px solid var(--color-accent);
+    border-right: 1px solid var(--color-separator);
   }
 }
 
