@@ -90,10 +90,10 @@ Karlsruhe).
 
 | Situation | What the app does |
 |---|---|
-| No motion sensors, access denied | Says so on the start screen and makes the demo the main button |
+| No motion sensors, access denied | Says so on the start screen, right above the demo button. A device without a touch screen is taken as a laptop and gets this message before any request. |
 | No camera | Stays on the start screen and offers to try again, because nobody should aim by eye |
 | No compass | Announces before the measurement that the result will be a circle, not a point |
-| iOS reports a compass error above 25° | Asks to move away from metal and calibrate. After 15 seconds it goes on, with a lasting warning. The result is marked as rough, its margin of error grows and "Aim again" becomes the main button. The limit is provisional. |
+| iOS reports a compass error above 25° | Asks to move away from metal and calibrate. After 15 seconds it goes on, with a lasting warning. The result is marked as rough, its margin of error grows and "Aim Again" becomes the main button. The limit is provisional. |
 | Phone not flat | The bubble leaves the ring of the spirit level, after six seconds a hint appears |
 | Shaky, sun too low or too high | Gives the reason. The compass reading stays valid for one minute, so only aiming is repeated. |
 | Several matching places | Says how many there are, shows the others as faint pins and lets the user switch. The real location picks the nearest one. |
@@ -174,6 +174,27 @@ Accessibility). The trigger: the round buttons on the map were hard to see again
 
 Every text colour was checked against its background in both modes: at least 4.5:1, mostly far above. The simulated
 camera image of the demo keeps its own landscape colours.
+
+## Getting started with the Human Interface Guidelines
+
+A last pass, also on 17 Dec 2026, followed the "Getting started" pages of Apple's guidelines (Design principles,
+Designing for iOS, iPadOS and macOS) and the owner's wishes for the start screen:
+
+- **Start screen:** only emblem, name, one sentence and two buttons, like the welcome screens of iOS: "Start" filled in
+  blue, "Try the Demo" as a plain button below it. On phones both sit at the bottom, within reach of the thumb; on
+  tablets and laptops title and buttons stay one group in the middle. The order is the same on every device. The
+  numbered steps are gone, the viewfinder already says what to do at each step.
+- **Sun warning** where it matters: while aiming, below the instruction ("Never look at the sun itself, only at the
+  screen."), instead of on the start screen.
+- **Symbols** in the style of SF Symbols: back, help, plus, minus, scope and close are drawn for this app in one weight
+  with round ends, defined once as `<symbol>` at the top of `index.html` and used with `<use>`. Apple's SF Symbols
+  themselves may only be used in apps for Apple's platforms, not on a public website.
+- **Fewer controls on the globe:** zoom in and out share one capsule with a hairline between them, like Apple Maps.
+- **Button labels** in title case, as in Apple's apps: "Aim Again", "Other Place", "Show My Last Result".
+- **Keyboard on a laptop:** Escape leaves the viewfinder and the result like the back button (Designing for macOS:
+  support keyboard shortcuts). Open dialogs close first.
+- **Laptops** have no touch screen. There the app says at once that motion sensors are missing, instead of Safari
+  reporting a refusal that sends people looking for a setting.
 
 ## Running the app
 

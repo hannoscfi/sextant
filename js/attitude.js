@@ -42,6 +42,10 @@ export function getCameraAltitude(beta, gamma) {
  */
 
 /** Collects sensor readings in a sliding time window. */
+/** Shown on laptops. The demo button sits right below the message. */
+export const NO_SENSOR_ERROR =
+  "This device has no motion sensors. The demo below simulates them.";
+
 export class AttitudeSensor {
   #samples = [];
   /** Latest compass value on Android, see #recordNorth. */
@@ -52,6 +56,11 @@ export class AttitudeSensor {
    * Must be called directly from a tap, otherwise iOS rejects the request.
    */
   async start() {
+    // Without a touch screen it is a laptop or desktop. Safari on a Mac would
+    // report a refusal, which sends people looking for a setting.
+    if (navigator.maxTouchPoints === 0) {
+      throw new Error(NO_SENSOR_ERROR);
+    }
     if (!("DeviceOrientationEvent" in window)) {
       throw new Error("This browser does not support the orientation sensor.");
     }

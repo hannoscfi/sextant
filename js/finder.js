@@ -5,6 +5,7 @@
  */
 
 import { stopCamera } from "./camera.js";
+import { NO_SENSOR_ERROR } from "./attitude.js";
 import { getNorthOffset, MAX_COMPASS_ERROR } from "./compass.js";
 import { wrapDirection } from "./geo.js";
 import { AltitudeScale } from "./scale.js";
@@ -27,6 +28,11 @@ const FLAT_TOLERANCE = 10;
 const POSE_CHECK_MS = 50;
 /** Explains the first step. Without it, it looks like scanning the floor. */
 const FLAT_REASON = "The app now reads the compass, not the camera.";
+/**
+ * Shown while aiming, the moment it matters. The start screen stays free of
+ * text, so this is the only place for it.
+ */
+const SUN_WARNING = "Never look at the sun itself, only at the screen.";
 /** Without a camera image, people would look into the sun to aim. */
 const CAMERA_ERROR =
   "Sextant needs the camera, so you never look into the sun. Allow it for " +
@@ -125,7 +131,7 @@ export class Finder {
       await wait(POSE_CHECK_MS);
     }
     if (sensor.getSamplesSince(0).length === 0) {
-      throw new Error("This device has no motion sensors. Try the demo.");
+      throw new Error(NO_SENSOR_ERROR);
     }
     try {
       await this.#device.startCamera(this.#ui.camera);
@@ -290,9 +296,9 @@ export class Finder {
         : `${this.#north ? "North found. " : ""}Raise it and aim at the sun.`;
       if (isFirst) {
         isFirst = false;
-        this.#showStep(2, text);
+        this.#showStep(2, text, SUN_WARNING);
       } else {
-        this.#setStatus(text);
+        this.#setStatus(text, SUN_WARNING);
       }
       await wait(POSE_CHECK_MS);
     }

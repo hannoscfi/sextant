@@ -28,6 +28,35 @@
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
+    <!-- Symbols in the style of Apple's SF Symbols, drawn for this app: SF
+         Symbols themselves may only be used in apps for Apple's platforms.
+         One weight for all, matching the semibold labels, as SF Symbols
+         match the weight of the text next to them. -->
+    <svg class="symbols" aria-hidden="true">
+      <symbol id="symbol-back" viewBox="0 0 24 24">
+        <path d="M15 4.5L7.5 12L15 19.5" />
+      </symbol>
+      <symbol id="symbol-help" viewBox="0 0 24 24">
+        <path d="M8.5 8.75a3.5 3.5 0 1 1 5.25 3.03C12.7 12.4 12 13.1 12 14.4v.6" />
+        <circle cx="12" cy="19" r="1.35" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="symbol-plus" viewBox="0 0 24 24">
+        <path d="M12 5.5v13M5.5 12h13" />
+      </symbol>
+      <symbol id="symbol-minus" viewBox="0 0 24 24">
+        <path d="M5.5 12h13" />
+      </symbol>
+      <!-- Like "scope": the cross hairs of the result. -->
+      <symbol id="symbol-scope" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="6.5" />
+        <path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21" />
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="symbol-close" viewBox="0 0 24 24">
+        <path d="M7 7l10 10M17 7L7 17" />
+      </symbol>
+    </svg>
+
     <main id="intro" class="intro is-entering">
       <button
         class="tool intro__help"
@@ -35,9 +64,7 @@
         aria-label="How it works"
         data-open-guide
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M7.5 8.5a4.5 4.5 0 1 1 6.75 3.9Q12 13.7 12 16M12 20v.01" />
-        </svg>
+        <svg aria-hidden="true"><use href="#symbol-help" /></svg>
       </button>
       <header class="intro__title">
         <svg class="intro__emblem" viewBox="0 0 200 160" aria-hidden="true">
@@ -55,30 +82,23 @@
         <h1>Sextant</h1>
         <p data-app-only>Find your place on earth with the sun. No GPS.</p>
         <p data-test-only hidden>How accurately can your phone find the sun?</p>
-        <p class="badge" data-demo-only hidden>Demo with simulated data</p>
+        <p class="badge" data-demo-only hidden>Demo</p>
       </header>
 
+      <!-- One main action, the demo as a plain button below it, both within
+           reach of the thumb. -->
       <div class="intro__actions">
-        <ol class="steps">
-          <li>Lay your phone flat, so it finds north.</li>
-          <li>Raise it and aim at the sun.</li>
-          <li data-app-only>See where on earth you are.</li>
-          <li data-test-only hidden>Compare with the real sun.</li>
-        </ol>
-        <p class="note warning">
-          <strong>Never look directly at the sun.</strong> Look only at the
-          screen, and point the camera at the sun just briefly.
-        </p>
-        <p id="introStatus" class="hint" role="status">
-          Your phone will ask for motion and camera. Motion measures the tilt,
-          the camera shows the sun. Nothing leaves your device.
-        </p>
+        <p id="introStatus" class="hint" role="status"></p>
         <button id="start" class="button" type="button">Start</button>
+        <a id="demoLink" class="button button--plain" href="?demo=start">
+          Try the Demo
+        </a>
+        <a class="button button--plain" href="./" data-demo-only hidden>
+          Exit Demo
+        </a>
         <button id="lastResult" class="link" type="button" hidden>
-          Show my last result
+          Show My Last Result
         </button>
-        <a id="demoLink" class="link" href="?demo=start">No phone? Try the demo</a>
-        <a class="link" href="./" data-demo-only hidden>Use my phone instead</a>
       </div>
     </main>
 
@@ -140,9 +160,7 @@
         <canvas id="scale" class="view__scale" aria-hidden="true"></canvas>
         <div class="view__top">
           <button id="leave" class="tool" type="button" aria-label="Back">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15.5 4l-8 8l8 8" />
-            </svg>
+            <svg aria-hidden="true"><use href="#symbol-back" /></svg>
           </button>
           <p class="badge" data-demo-only hidden>Demo</p>
         </div>
@@ -193,9 +211,7 @@
         ></canvas>
         <div class="view__top">
           <button id="leaveChart" class="tool" type="button" aria-label="Back">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15.5 4l-8 8l8 8" />
-            </svg>
+            <svg aria-hidden="true"><use href="#symbol-back" /></svg>
           </button>
           <p class="badge" data-demo-only hidden>Demo</p>
         </div>
@@ -206,20 +222,22 @@
             aria-label="How it works"
             data-open-guide
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7.5 8.5a4.5 4.5 0 1 1 6.75 3.9Q12 13.7 12 16M12 20v.01" />
-            </svg>
+            <svg aria-hidden="true"><use href="#symbol-help" /></svg>
           </button>
-          <button id="zoomIn" class="tool" type="button" aria-label="Zoom in">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-          <button id="zoomOut" class="tool" type="button" aria-label="Zoom out">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12h14" />
-            </svg>
-          </button>
+          <!-- One platter for both, like the zoom control of Apple Maps. -->
+          <div class="tool-group" role="group" aria-label="Zoom">
+            <button id="zoomIn" class="tool" type="button" aria-label="Zoom in">
+              <svg aria-hidden="true"><use href="#symbol-plus" /></svg>
+            </button>
+            <button
+              id="zoomOut"
+              class="tool"
+              type="button"
+              aria-label="Zoom out"
+            >
+              <svg aria-hidden="true"><use href="#symbol-minus" /></svg>
+            </button>
+          </div>
           <button
             id="fitView"
             class="tool"
@@ -227,10 +245,7 @@
             aria-label="Back to the result"
             hidden
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 4v4M12 16v4M4 12h4M16 12h4" />
-            </svg>
+            <svg aria-hidden="true"><use href="#symbol-scope" /></svg>
           </button>
         </div>
         <!-- One column at the bottom, so a notice pushes the legend up instead
@@ -264,10 +279,10 @@
             type="button"
             hidden
           >
-            Other place
+            Other Place
           </button>
           <button id="aimAgain" class="button button--quiet" type="button">
-            Aim again
+            Aim Again
           </button>
         </div>
       </section>
@@ -277,9 +292,7 @@
       <header class="guide__header">
         <h2 id="guideTitle">How it works</h2>
         <button id="closeGuide" class="tool" type="button" aria-label="Close">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <svg aria-hidden="true"><use href="#symbol-close" /></svg>
         </button>
       </header>
 
@@ -586,7 +599,7 @@
       </p>
       <ol id="list" class="details__list"></ol>
       <p id="copyStatus" role="status"></p>
-      <button id="copy" class="button" type="button">Copy results</button>
+      <button id="copy" class="button" type="button">Copy Results</button>
       <form method="dialog">
         <button class="button button--quiet">Close</button>
       </form>

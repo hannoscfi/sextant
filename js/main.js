@@ -31,11 +31,6 @@ const parameters = new URLSearchParams(window.location.search);
 const isDemo = parameters.has("demo");
 const isTest = parameters.has("test");
 
-/** Laptops have no motion sensors, but a mouse as main input. */
-const isLaptop = window.matchMedia(
-  "(hover: hover) and (pointer: fine)",
-).matches;
-
 const device = isDemo ? createDemoDevice() : createDevice();
 const finder = new Finder(ui, device, handleReading);
 const chart = new Chart(ui, device);
@@ -115,17 +110,6 @@ function handleReading(reading) {
   }
 }
 
-/** Makes the demo the main action where the sensors cannot work. */
-function preferDemo() {
-  if (!isDemo) {
-    ui.start.before(ui.demoLink);
-    ui.demoLink.className = "button";
-    ui.demoLink.textContent = "Start the demo";
-    ui.start.className = "link";
-    ui.start.textContent = "Try it on this device";
-  }
-}
-
 /** Marks a button whose action takes a while. CSS lets it breathe. */
 function setBusy(button, isBusy) {
   button.disabled = isBusy;
@@ -147,17 +131,16 @@ async function start() {
     if (!accuracyTest) {
       chart.preload();
     }
-    ui.introStatus.textContent = introText;
+    ui.introStatus.textContent = "";
     ui.start.textContent = startText;
   } catch (error) {
     finder.close();
     ui.introStatus.textContent = error.message;
     ui.introStatus.classList.add("is-error");
-    // Without a camera the phone still works, once it is allowed.
+    // Without a camera the phone still works, once it is allowed. Without
+    // sensors the error points to the demo, the button right below.
     if (error.name === "CameraError") {
-      ui.start.textContent = "Try again";
-    } else {
-      preferDemo();
+      ui.start.textContent = "Try Again";
     }
   }
   setBusy(ui.start, false);
@@ -275,17 +258,17 @@ ui.leaveChart.addEventListener("click", () => window.history.back());
 // Safari only shows :active, the pressed state, if touches are listened to.
 document.body.addEventListener("touchstart", () => {}, { passive: true });
 window.addEventListener("popstate", handleHistory);
+// On a laptop, Escape leaves viewfinder and result like the back button. An
+// open dialog handles Escape itself and closes first.
+document.addEventListener("keydown", (event) => {
+  const hasDialog = document.querySelector("dialog[open]") !== null;
+  if (event.key === "Escape" && current !== "intro" && !hasDialog) {
+    window.history.back();
+  }
+});
 
-if (isDemo) {
-  ui.introStatus.textContent =
-    "The phone is simulated. It lies flat, then raises itself.";
-  ui.start.textContent = "Start the demo";
-} else if (isLaptop && !isTest) {
-  ui.introStatus.textContent =
-    "Sextant needs a phone with motion sensors. The demo simulates one.";
-  preferDemo();
-}
-const introText = ui.introStatus.textContent;
+// The same two buttons everywhere, also on laptops: Start runs the app (in
+// the demo the simulated phone), the plain button below switches to the demo.
 const startText = ui.start.textContent;
 
 // After a reload the old entry would not match the start screen any more.

@@ -213,6 +213,13 @@ h4 {
   color: var(--color-tint);
 }
 
+/* No background, like Apple's plain button: the second choice below the
+   main action, as "Set Up Later" on the welcome screens of iOS. */
+.button--plain {
+  background: none;
+  color: var(--color-tint);
+}
+
 .button:disabled {
   opacity: 0.4;
   cursor: default;
@@ -279,6 +286,7 @@ h4 {
    buttons get a blurred, nearly opaque material and a soft shadow, like the
    buttons in Apple Maps. The symbol keeps 6.5:1 even over a white sky. */
 .view .tool,
+.view .tool-group,
 .view .badge,
 .legend {
   background: var(--color-material);
@@ -292,10 +300,30 @@ h4 {
 /* Without transparency the material becomes solid. */
 @media (prefers-reduced-transparency: reduce) {
   .view .tool,
+  .view .tool-group,
   .view .badge,
   .legend {
     background: var(--color-elevated);
   }
+}
+
+/* Related buttons share one capsule. Inside it they lose their own
+   material, a short hairline separates them. */
+.tool-group {
+  display: grid;
+  border-radius: var(--radius-pill);
+}
+
+.view .tool-group .tool {
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.tool-group .tool + .tool {
+  background: linear-gradient(var(--color-separator), var(--color-separator))
+    top / 50% 1px no-repeat;
 }
 
 .tool:focus-visible {
@@ -309,8 +337,14 @@ h4 {
   outline: none;
 }
 
+/* The symbols are defined once at the top of index.html. */
+.symbols {
+  display: none;
+}
+
 .tool svg {
   width: var(--glyph);
+  height: var(--glyph);
   fill: none;
   stroke: currentcolor;
   stroke-linecap: round;
@@ -329,17 +363,12 @@ h4 {
   font-weight: 600;
 }
 
-/* Note on a grey card, as on the start screen and in the guide. */
+/* Note on a grey card, as for the values in the guide. */
 .note {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-s);
   background: var(--color-surface);
   text-align: left;
-}
-
-/* The text starts where the text of the numbered steps above starts. */
-.warning {
-  padding-left: var(--indent);
 }
 
 .hint {
@@ -351,18 +380,6 @@ h4 {
   font-weight: 600;
 }
 
-.steps {
-  justify-self: stretch;
-  padding-left: var(--indent);
-  font-size: 1.125rem;
-  text-align: left;
-}
-
-.steps li::marker {
-  color: var(--color-muted);
-  font-weight: 600;
-}
-
 /* Start screen */
 
 .intro {
@@ -371,9 +388,9 @@ h4 {
   flex-direction: column;
   gap: 1.5rem;
   align-items: center;
-  /* Centred as one group. Spread out, title and steps would drift apart on
-     tall screens. */
-  justify-content: center;
+  /* Title in the middle of the free space, the buttons at the bottom where
+     the thumb reaches them (HIG, Designing for iOS). */
+  justify-content: space-between;
   min-height: 100vh;
   min-height: 100dvh;
   padding: max(var(--gutter), env(safe-area-inset-top))
@@ -394,6 +411,7 @@ h4 {
 }
 
 .intro__title {
+  margin-block: auto;
   font-size: 1.125rem;
   text-wrap: balance;
 }
@@ -894,9 +912,9 @@ h4 {
       max(var(--edge), env(safe-area-inset-bottom));
   }
 
-  /* Keeps the text clear of the round button in the corner, with the same
-     distance as between button and edge, also next to a notch. */
-  .intro .steps {
+  /* Keeps the buttons clear of the round button in the corner, with the
+     same distance as between button and edge, also next to a notch. */
+  .intro__actions {
     padding-right: calc(
       max(var(--edge), env(safe-area-inset-right)) + var(--tool) +
         var(--edge) - max(var(--gutter), env(safe-area-inset-right))
@@ -966,12 +984,8 @@ h4 {
   }
 }
 
-/* Short phone: without the emblem, the start button stays above the fold. */
+/* Short phone: tighter, so emblem and buttons fit without scrolling. */
 @media (orientation: portrait) and (max-height: 600px) {
-  .intro__emblem {
-    display: none;
-  }
-
   .intro,
   .intro__title,
   .intro__actions {
@@ -983,7 +997,7 @@ h4 {
   }
 }
 
-/* Tall screen: a little more air between title and steps. */
+/* Tall screen: a little more air between title and buttons. */
 @media (min-height: 900px) {
   .intro {
     gap: 3rem;
@@ -999,6 +1013,16 @@ h4 {
 
 /* Tablet and laptop: larger crosshair. */
 @media (min-width: 600px) and (min-height: 501px) {
+  /* A tablet or laptop is not held in one hand: title and buttons stay
+     together as one group in the middle. */
+  .intro {
+    justify-content: center;
+  }
+
+  .intro__title {
+    margin-block: 0;
+  }
+
   .crosshair {
     width: 14rem;
     height: 14rem;
