@@ -9,6 +9,7 @@ import { getNorthOffset, MAX_COMPASS_ERROR } from "./compass.js";
 import { wrapDirection } from "./geo.js";
 import { AltitudeScale } from "./scale.js";
 import { circularMean, mean, standardDeviation } from "./statistics.js";
+import { changeStep } from "./transition.js";
 
 /** Delay after the tap, so that its shake does not affect the measurement. */
 const SETTLE_MS = 500;
@@ -86,6 +87,8 @@ export class Finder {
   #session = 0;
   /** Changes with every step of a sighting, which ends the previous step. */
   #step = 0;
+  /** Number of the step the user sees (1 or 2), null right after opening. */
+  #shownStep = null;
 
   /**
    * @param {Object<string, HTMLElement>} ui Elements by id
@@ -140,6 +143,8 @@ export class Finder {
     this.#ui.crosshair.style.setProperty("--window", `${WINDOW_MS}ms`);
     this.#scale ??= new AltitudeScale(this.#ui.scale);
     this.#animate(this.#session);
+    // The first step comes in together with the screen.
+    this.#shownStep = null;
     this.prepare();
   }
 
@@ -177,6 +182,33 @@ export class Finder {
     statusDetail.textContent = result.hidden ? detail : "";
   }
 
+  /**
+   * Shows a step with its first instruction. Within the open viewfinder the
+   * texts slide, so moving on (or back) is noticed without reading.
+   */
+  async #showStep(number, text, detail = "") {
+    const shown = this.#shownStep;
+    this.#shownStep = number;
+    const update = () => {
+      this.#ui.stepLabel.textContent = `Step ${number} of 3`;
+      this.#setStatus(text, detail);
+    };
+    if (shown === null || shown === number) {
+      update();
+    } else {
+      await changeStep(this.#ui.finderMessage, update, number < shown);
+    }
+  }
+
+  /**
+   * Next round of the accuracy test. Step 1 appears without sliding, so the
+   * values just measured stay readable.
+   */
+  next() {
+    this.#shownStep = null;
+    this.prepare();
+  }
+
   /** Prepares a sighting: reads the compass, then lets the user aim. */
   async prepare() {
     const ui = this.#ui;
@@ -192,9 +224,18 @@ export class Finder {
       ? null
       : "No compass found. You will get a circle, not a point.";
     if (hasCompass) {
-      ui.stepLabel.textContent = "Step 1 of 3";
       ui.crosshair.classList.add("is-levelling");
       sensor.expectPose("flat");
+      await this.#showStep(
+        1,
+        this.#isFlat()
+          ? "Finding north. Keep it flat."
+          : "Finding north. Hold it flat, facing the sun.",
+        FLAT_REASON,
+      );
+      if (step !== this.#step) {
+        return;
+      }
       await this.#waitUntilFlat(step);
       if (step !== this.#step) {
         return;
@@ -236,19 +277,23 @@ export class Finder {
     this.#step += 1;
     const step = this.#step;
     ui.crosshair.classList.remove("is-levelling");
-    ui.stepLabel.textContent = "Step 2 of 3";
     this.#device.sensor.expectPose("aim");
     let isRaised = false;
+    let isFirst = true;
     while (step === this.#step) {
       const { altitude } = this.#device.sensor.getSamplesSince(0).at(-1);
       const limit = RAISED_ALTITUDE - (isRaised ? RAISED_TOLERANCE : 0);
       isRaised = altitude > limit;
       ui.measure.disabled = !isRaised;
-      this.#setStatus(
-        isRaised
-          ? "Sun inside the ring? Tap Measure."
-          : `${this.#north ? "North found. " : ""}Raise it and aim at the sun.`,
-      );
+      const text = isRaised
+        ? "Sun inside the ring? Tap Measure."
+        : `${this.#north ? "North found. " : ""}Raise it and aim at the sun.`;
+      if (isFirst) {
+        isFirst = false;
+        await this.#showStep(2, text);
+      } else {
+        this.#setStatus(text);
+      }
       await wait(POSE_CHECK_MS);
     }
   }

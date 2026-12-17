@@ -71,6 +71,7 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --shift: 1.5rem;
+  --slide: 2.5rem;
   --press: 0.97;
 
   color-scheme: dark;
@@ -173,10 +174,31 @@ h4 {
   cursor: pointer;
 }
 
+/* A link inside a line of text. It stays as small as the word, so the line
+   keeps its height and the focus ring does not cover the title above. */
+.link--inline {
+  position: relative;
+  min-height: 0;
+  margin-left: var(--space-2);
+  padding: 0;
+}
+
+/* Invisible, larger touch area around the word (about 66 x 47 px). */
+.link--inline::before {
+  position: absolute;
+  inset: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  content: "";
+}
+
 .button:focus-visible,
 .link:focus-visible {
   outline: 3px solid var(--color-text);
   outline-offset: 3px;
+}
+
+.link--inline:focus-visible {
+  border-radius: 2px;
+  outline-offset: 2px;
 }
 
 .tool {
@@ -640,6 +662,8 @@ h4 {
   padding: var(--space-3) var(--gutter)
     max(var(--space-4), env(safe-area-inset-bottom));
   border-top: 3px solid var(--color-accent);
+  /* Texts sliding in and out of a step must not widen the page. */
+  overflow: clip;
   text-align: center;
 }
 
@@ -680,10 +704,6 @@ h4 {
   order: -1;
 }
 
-.controls__note {
-  font-size: 0.875rem;
-}
-
 /* Read at arm's length in bright light, so it is large. */
 .instruction {
   font-family: var(--font-display);
@@ -712,10 +732,6 @@ h4 {
   line-height: var(--leading-tight);
 }
 
-.result__details {
-  white-space: pre-line;
-}
-
 /* All measurements */
 
 .details {
@@ -731,10 +747,16 @@ h4 {
 .details[open] {
   display: grid;
   gap: var(--space);
+  animation: rise var(--time-base) var(--ease-out);
 }
 
 .details::backdrop {
   background: var(--color-scrim);
+}
+
+/* The card rises like the guide, the room behind it darkens. */
+.details[open]::backdrop {
+  animation: appear var(--time-base) var(--ease-out);
 }
 
 .facts {
@@ -747,6 +769,11 @@ h4 {
   padding: var(--space-3);
   border-radius: var(--radius-s);
   background: var(--color-surface);
+}
+
+/* Coordinates need a whole row, or they break after the comma. */
+.facts .facts__wide {
+  grid-column: 1 / -1;
 }
 
 .facts dt {
@@ -766,6 +793,19 @@ h4 {
 
 /* Phone in landscape: two columns, because height is scarce. */
 @media (orientation: landscape) and (max-height: 500px) {
+  /* Wide enough for three tiles in a row, so the card does not scroll. */
+  .details {
+    width: min(100% - 2rem, 40rem);
+  }
+
+  .facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .facts .facts__wide {
+    grid-column: auto;
+  }
+
   .intro {
     flex-direction: row;
     padding-block: max(var(--edge), env(safe-area-inset-top))
@@ -933,6 +973,34 @@ h4 {
   }
 }
 
+/* Step changes: the old text leaves to the left, the new one comes in from
+   the right. Going back, both run the other way (js/transition.js). */
+.is-leaving {
+  animation: leave var(--time-fast) var(--ease-in) forwards;
+}
+
+.is-arriving {
+  animation: arrive var(--time-base) var(--ease-out);
+}
+
+.is-back {
+  --way: -1;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--way, 1) * -1 * var(--slide)));
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--way, 1) * var(--slide)));
+  }
+}
+
 @keyframes breathe {
   to {
     opacity: 0.85;
@@ -949,6 +1017,7 @@ h4 {
 @media (prefers-reduced-motion: reduce) {
   :root {
     --shift: 0;
+    --slide: 0;
     --press: 1;
   }
 

@@ -15,11 +15,13 @@ import {
   formatDirection,
   formatDistance,
   formatPlace,
+  formatTime,
 } from "./format.js";
 import { MAX_COMPASS_ERROR } from "./compass.js";
 import { getBearing, getDistance } from "./geo.js";
 import { GlobeMap } from "./map.js";
 import { getSubsolarPoint } from "./solar.js";
+import { changeStep } from "./transition.js";
 import { findNearestCity, loadWorld } from "./world.js";
 
 /**
@@ -51,6 +53,10 @@ export class Chart {
   #sighting = null;
   #places = [];
   #gps = null;
+  /** Which of several matching places is shown, counted from 1. */
+  #placeNumber = 1;
+  /** The details card has a history entry that is still there. */
+  #hasFactsEntry = false;
   /** Changes with every opening and closing, which cancels delayed steps. */
   #session = 0;
 
@@ -70,6 +76,28 @@ export class Chart {
     });
     ui.reveal.addEventListener("click", () => this.#reveal());
     ui.otherPlace.addEventListener("click", () => this.#switchPlace());
+    ui.openFacts.addEventListener("click", () => this.#openFacts());
+    // A tap next to the card closes it, as on most phones.
+    ui.facts.addEventListener("click", (event) => {
+      const box = ui.facts.getBoundingClientRect();
+      const isOutside =
+        event.clientX < box.left ||
+        event.clientX > box.right ||
+        event.clientY < box.top ||
+        event.clientY > box.bottom;
+      if (isOutside) {
+        ui.facts.close();
+      }
+    });
+    // Like the guide, the card has its own history entry: swiping back closes
+    // it instead of leaving the result. Every other way out removes the entry,
+    // but only once, even if the browser reports the closing late.
+    ui.facts.addEventListener("close", () => {
+      if (this.#hasFactsEntry) {
+        this.#hasFactsEntry = false;
+        window.history.back();
+      }
+    });
   }
 
   /** Loads the map in the background, while the user is still aiming. */
@@ -102,6 +130,7 @@ export class Chart {
     const session = this.#session;
     this.#sighting = reading;
     this.#places = reading.compass === null ? [] : findPlaces(reading);
+    this.#placeNumber = 1;
     this.#gps = null;
     this.show();
     this.#ui.fitView.hidden = true;
@@ -132,6 +161,13 @@ export class Chart {
 
   hide() {
     this.#ui.chart.hidden = true;
+    this.closeFacts();
+  }
+
+  /** Closes the details card after its history entry is already gone. */
+  closeFacts() {
+    this.#hasFactsEntry = false;
+    this.#ui.facts.close();
   }
 
   /** Shows a message at the edge of the map, an empty text removes it. */
@@ -184,9 +220,15 @@ export class Chart {
 
   /** A sighting can match several places. The user decides between them. */
   #switchPlace() {
-    this.#places.push(this.#places.shift());
-    this.#update();
-    this.#fitView();
+    const session = this.#session;
+    changeStep(this.#ui.chartMessage, () => {
+      if (session === this.#session) {
+        this.#places.push(this.#places.shift());
+        this.#placeNumber = (this.#placeNumber % this.#places.length) + 1;
+        this.#update();
+        this.#fitView();
+      }
+    });
   }
 
   async #reveal() {
@@ -200,14 +242,20 @@ export class Chart {
       if (session !== this.#session) {
         return;
       }
-      this.#gps = gps;
-      // Of several matching places, the real location tells the right one.
-      this.#places.sort(
-        (a, b) => getDistance(a, gps) - getDistance(b, gps),
-      );
       this.notify("");
-      this.#update();
-      this.#fitView();
+      // The comparison is the next step, so the texts change like the steps.
+      await changeStep(this.#ui.chartMessage, () => {
+        if (session !== this.#session) {
+          return;
+        }
+        this.#gps = gps;
+        // Of several matching places, the real location tells the right one.
+        this.#places.sort(
+          (a, b) => getDistance(a, gps) - getDistance(b, gps),
+        );
+        this.#update();
+        this.#fitView();
+      });
       chartTitle.focus({ preventScroll: true });
     } catch (error) {
       this.notify(
@@ -252,7 +300,6 @@ export class Chart {
     ui.chartHint.textContent = hint;
     ui.legendArea.hidden = !place;
     ui.reveal.hidden = gps !== null;
-    ui.revealNote.hidden = gps !== null;
     ui.otherPlace.hidden = others.length === 0 || gps !== null;
 
     // Aiming again is the main action once GPS has nothing more to add.
@@ -267,7 +314,10 @@ export class Chart {
     return getUncertainty(this.#sighting, place, this.#errors);
   }
 
-  /** Texts as label, title and hint. Line breaks in the hint are shown. */
+  /**
+   * Texts as label, title and hint. Only what the user needs at a glance:
+   * where, and how sure. The measured values are in the details.
+   */
   #describePosition(place) {
     if (!place) {
       return [
@@ -281,55 +331,101 @@ export class Chart {
     const count = this.#places.length;
     const city = findNearestCity(this.#cities, place);
     const position = formatPlace(place);
-    const margin = `±\u00a0${formatDistance(this.#getUncertainty(place))}`;
-    const details = [city?.country, city && position, margin];
-    const rough = "The compass was disturbed. Aim again outside.";
     let label = "Your calculated position";
     if (this.#isRough) {
-      label = "Rough position";
+      // How rough matters most here, so the margin stays on screen.
+      const margin = formatDistance(this.#getUncertainty(place));
+      label = `Rough position, ±\u00a0${margin}`;
     } else if (count > 1) {
-      label = `1 of ${count} matching places`;
+      label = `${this.#placeNumber} of ${count} matching places`;
     }
-    return [
-      label,
-      city ? `Near ${city.name}` : position,
-      `${details.filter(Boolean).join(" · ")}\n` +
-        (this.#isRough ? rough : this.#describeSun(place)),
-    ];
+    let hint = city ? position : "";
+    if (this.#isRough) {
+      hint = "Compass disturbed. Aim again outside.";
+    }
+    const title = city ? `Near ${city.name}, ${city.country}` : position;
+    return [label, title, hint];
   }
 
-  /** The measured values, so the result does not appear out of thin air. */
-  #describeSun({ latitude, longitude }) {
+  /** Direction from the place to the sun, or the compass without a place. */
+  #getSunDirection(place) {
+    if (!place) {
+      return this.#sighting.compass;
+    }
     const sun = getSubsolarPoint(this.#sighting.date);
-    const direction = getBearing(
-      latitude,
-      longitude,
+    return getBearing(
+      place.latitude,
+      place.longitude,
       sun.latitude,
       sun.longitude,
     );
-    const height = formatDegrees(this.#sighting.altitude);
-    return `Sun ${height} high, direction ${formatDirection(direction)}`;
+  }
+
+  /** Everything measured and calculated, as term and value. */
+  #getFacts() {
+    const [place] = this.#places;
+    const gps = this.#gps;
+    const facts = [];
+    // Coordinates first, each in its own row. They are only repeated where
+    // the result does not show them.
+    if (place && (gps || this.#isRough)) {
+      facts.push(["Calculated position", formatPlace(place)]);
+    }
+    if (gps) {
+      facts.push(["Real position (GPS)", formatPlace(gps)]);
+    }
+    if (place) {
+      const margin = formatDistance(this.#getUncertainty(place));
+      facts.push(["Margin of error", `±\u00a0${margin}`]);
+    }
+    facts.push(["Sun height", formatDegrees(this.#sighting.altitude)]);
+    const direction = this.#getSunDirection(place);
+    if (direction !== null) {
+      // Without a place, only the compass is left, which points to magnetic
+      // north, not to true north like the calculated direction.
+      const term = place ? "Sun direction" : "Compass reading";
+      facts.push([term, formatDirection(direction)]);
+    }
+    facts.push(["Measured at", formatTime(this.#sighting.date)]);
+    return facts;
+  }
+
+  /** Shows the details as a card above the result. */
+  #openFacts() {
+    const items = this.#getFacts().map(([term, value]) => {
+      const item = document.createElement("div");
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
+      dt.textContent = term;
+      dd.textContent = value;
+      item.append(dt, dd);
+      item.classList.toggle("facts__wide", term.includes("position"));
+      return item;
+    });
+    this.#ui.factsList.replaceChildren(...items);
+    this.#ui.facts.showModal();
+    window.history.pushState({ ...window.history.state, facts: true }, "");
+    this.#hasFactsEntry = true;
   }
 
   #describeComparison(place) {
     if (!place) {
       const distance = getDistanceToCircle(this.#sighting, this.#gps);
       return [
-        "Calculated circle and real position",
+        "Circle and real position",
         `${formatDistance(distance)} off the circle`,
-        "That is how far you are from the calculated circle.",
+        "",
       ];
     }
     const distance = getDistance(place, this.#gps);
-    const city = findNearestCity(this.#cities, this.#gps);
     const verdict =
       distance <= this.#getUncertainty(place)
         ? "As close as expected without GPS."
-        : "Farther than expected. Was there metal nearby?";
+        : "Farther than expected. Metal nearby?";
     return [
       "Calculated and real position",
       `${formatDistance(distance)} apart`,
-      (city ? `You are near ${city.name}.\n` : "") + verdict,
+      verdict,
     ];
   }
 }

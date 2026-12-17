@@ -142,13 +142,13 @@
               <path d="M15.5 4l-8 8l8 8" />
             </svg>
           </button>
-          <p class="badge" data-demo-only hidden>Demo, moves by itself</p>
+          <p class="badge" data-demo-only hidden>Demo</p>
         </div>
         <p id="notice" class="view__notice" role="status"></p>
       </div>
 
       <section class="controls" aria-label="Measurement">
-        <div class="controls__message">
+        <div id="finderMessage" class="controls__message">
           <div id="result" class="result" hidden>
             <p>
               <span id="altitude" class="result__value"></span>
@@ -195,7 +195,7 @@
               <path d="M15.5 4l-8 8l8 8" />
             </svg>
           </button>
-          <p class="badge" data-demo-only hidden>Demo, simulated data</p>
+          <p class="badge" data-demo-only hidden>Demo</p>
         </div>
         <div class="map-tools">
           <button
@@ -243,10 +243,16 @@
       </div>
 
       <section class="controls" aria-label="Result">
-        <div class="controls__message" role="status">
+        <div id="chartMessage" class="controls__message" role="status">
           <p id="chartLabel" class="result__label"></p>
           <h2 id="chartTitle" class="result__value" tabindex="-1"></h2>
-          <p id="chartHint" class="hint result__details"></p>
+          <!-- Only the essentials here, everything else behind "Details". -->
+          <p class="hint">
+            <span id="chartHint"></span>
+            <button id="openFacts" class="link link--inline" type="button">
+              Details
+            </button>
+          </p>
         </div>
         <div id="chartButtons" class="controls__buttons">
           <button id="reveal" class="button" type="button">Reveal GPS</button>
@@ -262,9 +268,6 @@
             Aim again
           </button>
         </div>
-        <p id="revealNote" class="hint controls__note">
-          Only to compare. Your location stays on your device.
-        </p>
       </section>
     </main>
 
@@ -545,6 +548,14 @@
           >
         </p>
       </section>
+    </dialog>
+
+    <dialog id="facts" class="details" aria-labelledby="factsTitle">
+      <h2 id="factsTitle">Details</h2>
+      <dl id="factsList" class="facts"></dl>
+      <form method="dialog">
+        <button class="button button--quiet">Close</button>
+      </form>
     </dialog>
 
     <dialog id="details" class="details" aria-labelledby="detailsTitle">

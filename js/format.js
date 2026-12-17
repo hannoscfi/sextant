@@ -36,6 +36,14 @@ export function formatDistance(kilometers) {
   return `${formatNumber(rounded, 0)}\u00a0km`;
 }
 
+/** Time of day on the phone's clock, e.g. "15:30". */
+export function formatTime(date) {
+  return date.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** Coordinates as on a nautical chart, e.g. "49.0° N, 8.4° E". */
 export function formatPlace({ latitude, longitude }) {
   const format = (value, [positive, negative]) =>

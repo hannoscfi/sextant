@@ -14,6 +14,7 @@ import { createDemoDevice } from "./demo.js";
 import { createDevice } from "./device.js";
 import { Finder } from "./finder.js";
 import { Guide } from "./guide.js";
+import { slideIn, slideOut } from "./transition.js";
 
 /** Longest exit animation of the guide, in case it never reports its end. */
 const GUIDE_EXIT_MS = 400;
@@ -44,6 +45,9 @@ const accuracyTest = isTest ? new AccuracyTest(ui, device) : null;
 /** Screen that is visible: "intro", "finder" or "chart". */
 let current = "intro";
 
+/** Order of the screens, which tells forward from back. */
+const SCREENS = ["intro", "finder", "chart"];
+
 /** Explains why a reading cannot be used, or returns null if it can. */
 function getRejection({ altitude, jitter }) {
   if (jitter > MAX_JITTER) {
@@ -61,8 +65,9 @@ function getRejection({ altitude, jitter }) {
  * Shows a screen. The viewfinder needs finder.start() first.
  * @param {boolean} isAnimated False after the swipe back on iOS, which has
  *   already moved the page. A second animation would feel doubled.
+ * @param {boolean} isBack The texts come in from the left instead
  */
-function show(screen, isAnimated = true) {
+function show(screen, isAnimated = true, isBack = false) {
   const previous = current;
   current = screen;
   ui[screen].classList.toggle("is-entering", isAnimated);
@@ -79,17 +84,27 @@ function show(screen, isAnimated = true) {
   } else {
     chart.hide();
   }
+  // The texts of the steps continue from screen to screen.
+  const message = ui[screen].querySelector(".controls__message");
+  if (message) {
+    slideIn(message, isBack, isAnimated);
+  }
 }
 
-function handleReading(reading) {
+async function handleReading(reading) {
   if (accuracyTest) {
     accuracyTest.add(reading);
-    finder.prepare();
+    finder.next();
     return;
   }
   const rejection = getRejection(reading);
   if (rejection) {
     finder.retry(rejection);
+    return;
+  }
+  // The instruction leaves like at every step, then the result comes in.
+  await slideOut(ui.finderMessage);
+  if (current !== "finder") {
     return;
   }
   // The viewfinder leaves no history entry behind: going back from the result
@@ -157,7 +172,8 @@ async function aimAgain() {
   try {
     await finder.start();
     window.history.pushState({ screen: "finder", from: "chart" }, "");
-    show("finder");
+    // Back to the first step, so the texts come from the left.
+    show("finder", true, true);
   } catch (error) {
     chart.notify(error.message);
   }
@@ -202,6 +218,9 @@ async function closeGuide() {
 
 /** The address bar, a swipe or a back button has changed the history entry. */
 async function handleHistory({ state, hasUAVisualTransition }) {
+  if (!state?.facts) {
+    chart.closeFacts();
+  }
   if (!state?.guide) {
     ui.guide.close();
     ui.guide.classList.remove("is-opening", "is-closing");
@@ -228,7 +247,8 @@ async function handleHistory({ state, hasUAVisualTransition }) {
       return;
     }
   }
-  show(screen, hasUAVisualTransition !== true);
+  const isBack = SCREENS.indexOf(screen) < SCREENS.indexOf(current);
+  show(screen, hasUAVisualTransition !== true, isBack);
 }
 
 for (const node of document.querySelectorAll("[data-demo-only]")) {

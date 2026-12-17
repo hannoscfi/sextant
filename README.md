@@ -49,7 +49,8 @@ Screens and flow:
 - `index.html`, `css/style.css`, `css/chart.css`, `css/guide.css`: structure and design
 - `js/main.js`: entry point, connects the screens
 - `js/finder.js`: viewfinder, guides through one sighting
-- `js/chart.js`: result and comparison with GPS
+- `js/chart.js`: result, its details card and the comparison with GPS
+- `js/transition.js`: step transitions, the text leaves to the left and the next comes in from the right
 - `js/guide.js`: explanation with interactive drawings
 - `js/accuracy-test.js`, `js/results.js`: accuracy test and its evaluation
 
@@ -114,7 +115,8 @@ consistency. It led to these changes:
 - **Motion:** screens fade in, the guide rises and sinks away, buttons give way when pressed, waiting buttons breathe,
   late notices fade in, the GPS pin drops in, and the arm of the emblem swings once. Durations are 150, 280 and 900 ms.
   Only opacity and transform change, so the camera image stays smooth. With reduced motion, only fading remains. Nothing
-  moves while aiming, and the instruction text never animates, so it can be read at once.
+  moves while aiming. Within a step the instruction never animates, so it can be read at once (see the step
+  transitions below).
 - **Texts:** one name per thing (the crosshair is the "ring", the line on the map the "circle"), and every error says
   what happened and what to do.
 
@@ -129,6 +131,16 @@ guide's close button sat 8 px further from the edge than the "?" it replaces, an
   calculation is centred like the other figures, buttons in a row are equally wide.
 - **Small screens:** a map notice pushes the legend up instead of covering it, the legend stays clear of the map tools,
   buttons are 48 px high on short phones, and the start screen sits as one centred group on tablets.
+
+On the same day the result got less text, on the owner's request, checked by three agents (wording, motion, layout and
+accessibility) and one checker each:
+
+- **Result:** only "Near Trento, Italy" and the coordinates. Margin of error, sun height and direction, the time and
+  the GPS position are in a "Details" card (`<dialog>`), which has its own history entry like the guide, so swiping
+  back closes it. A rough result keeps its margin on screen, because there it matters most. The badges just say "Demo".
+- **Step transitions:** finding north, aiming, the result and the GPS comparison read as one movement. When the step
+  changes, its text leaves to the left (150 ms) and the next comes in from the right (280 ms); going back runs the
+  other way. `js/transition.js` only switches classes, the movement is a CSS keyframe animation.
 
 ## Running the app
 
