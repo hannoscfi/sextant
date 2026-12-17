@@ -71,7 +71,12 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --shift: 1.5rem;
-  --slide: 2.5rem;
+  /* Step changes: old and new text move together, a whole width. The curve
+     starts fast and settles softly, like the push in iOS. */
+  --time-step: 450ms;
+  --ease-step: cubic-bezier(0.32, 0.72, 0, 1);
+  --push: calc(100% + var(--gutter));
+  --stagger: 35ms;
   --press: 0.97;
 
   color-scheme: dark;
@@ -672,8 +677,10 @@ h4 {
   max-width: 26rem;
 }
 
-/* Fixed height: otherwise the crosshair would jump when a result appears. */
+/* Fixed height: otherwise the crosshair would jump when a result appears.
+   Old and new text of a step share this grid cell while they move. */
 .controls__message {
+  grid-area: 1 / 1;
   text-wrap: balance;
   display: grid;
   align-content: center;
@@ -941,9 +948,13 @@ h4 {
   }
 }
 
-/* Motion. Screens only fade, so the crosshair never moves. */
+/* Motion. Screens only fade, so the crosshair never moves. The panel at the
+   bottom stays in place between viewfinder and result, only its text moves
+   on to the next step. */
 
-.is-entering {
+.intro.is-entering,
+.is-entering .view,
+.is-entering .controls__buttons {
   animation: appear var(--time-base) var(--ease-out);
 }
 
@@ -973,31 +984,52 @@ h4 {
   }
 }
 
-/* Step changes: the old text leaves to the left, the new one comes in from
-   the right. Going back, both run the other way (js/transition.js). */
+/* Step changes (js/transition.js): the old text (a copy in the same grid
+   cell) and the new one move together like pages, out to the left and in
+   from the right, backwards the other way. The panel clips them at its
+   edges. Label, title and hint follow each other closely, which makes the
+   movement lighter than one block. */
 .is-leaving {
-  animation: leave var(--time-fast) var(--ease-in) forwards;
+  pointer-events: none;
 }
 
-.is-arriving {
-  animation: arrive var(--time-base) var(--ease-out);
+.is-leaving > *,
+.is-arriving > * {
+  animation: push-out var(--time-step) var(--ease-step) both;
+}
+
+.is-arriving > * {
+  animation-name: push-in;
+}
+
+.is-leaving > :nth-child(2),
+.is-arriving > :nth-child(2) {
+  animation-delay: var(--stagger);
+}
+
+.is-leaving > :nth-child(3),
+.is-arriving > :nth-child(3) {
+  animation-delay: calc(2 * var(--stagger));
+}
+
+.is-leaving > :nth-child(4),
+.is-arriving > :nth-child(4) {
+  animation-delay: calc(3 * var(--stagger));
 }
 
 .is-back {
   --way: -1;
 }
 
-@keyframes leave {
+@keyframes push-out {
   to {
-    opacity: 0;
-    transform: translateX(calc(var(--way, 1) * -1 * var(--slide)));
+    transform: translateX(calc(var(--way, 1) * -1 * var(--push)));
   }
 }
 
-@keyframes arrive {
+@keyframes push-in {
   from {
-    opacity: 0;
-    transform: translateX(calc(var(--way, 1) * var(--slide)));
+    transform: translateX(calc(var(--way, 1) * var(--push)));
   }
 }
 
@@ -1017,8 +1049,16 @@ h4 {
 @media (prefers-reduced-motion: reduce) {
   :root {
     --shift: 0;
-    --slide: 0;
     --press: 1;
+  }
+
+  /* Without movement, the old text fades out and the new one fades in. */
+  .is-leaving > * {
+    animation-name: vanish;
+  }
+
+  .is-arriving > * {
+    animation-name: appear;
   }
 
   .button[aria-busy="true"],

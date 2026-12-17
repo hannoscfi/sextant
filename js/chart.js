@@ -244,7 +244,7 @@ export class Chart {
       }
       this.notify("");
       // The comparison is the next step, so the texts change like the steps.
-      await changeStep(this.#ui.chartMessage, () => {
+      changeStep(this.#ui.chartMessage, () => {
         if (session !== this.#session) {
           return;
         }

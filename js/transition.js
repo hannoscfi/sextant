@@ -1,46 +1,74 @@
 /**
  * Step transitions. The three steps (find north, aim, see the result) read as
- * one movement: the old text leaves to the left, the new one comes in from
- * the right. Going back runs the other way round.
+ * one movement, like pages: the old text and the new one move together along
+ * one axis, the old out to the left, the new in from the right. Going back
+ * runs the other way round. This is the "shared axis" pattern of Material
+ * Design and the push of iOS navigation.
  *
- * The movement itself is a CSS keyframe animation (css/style.css), which the
- * browser runs off the main thread. JS only switches classes and waits.
+ * Both texts are visible at the same time, so a copy of the old one (the
+ * "ghost") stays in the same grid cell until it has left. The movement itself
+ * is a CSS keyframe animation (css/style.css), JS only switches classes.
  */
 
-/** Longest exit animation, in case it never reports its end. */
-const EXIT_MS = 300;
+/** Longest step animation including the stagger, then the ghost goes. */
+const STEP_MS = 700;
 
-/** Lets the content leave. Resolves once it is out of sight. */
-export async function slideOut(element, isBack = false) {
+/** Copy of the old text: not readable, not focusable, no duplicate ids. */
+function makeGhost(source, isBack) {
+  const ghost = source.cloneNode(true);
+  for (const node of [ghost, ...ghost.querySelectorAll("[id]")]) {
+    node.removeAttribute("id");
+  }
+  ghost.removeAttribute("role");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.inert = true;
+  ghost.classList.remove("is-arriving");
+  ghost.classList.toggle("is-back", isBack);
+  ghost.classList.add("is-leaving");
+  return ghost;
+}
+
+/** Starts the arrival again, even if it ran a moment ago. */
+function arrive(element, isBack) {
   element.classList.remove("is-arriving");
   element.classList.toggle("is-back", isBack);
-  element.classList.add("is-leaving");
-  const animations = element.getAnimations();
-  // Pages in the background do not animate, so the wait has an end.
-  await Promise.race([
-    Promise.allSettled(animations.map((animation) => animation.finished)),
-    new Promise((resolve) => setTimeout(resolve, EXIT_MS)),
-  ]);
+  // Reading the width makes the browser apply the removal first.
+  void element.offsetWidth;
+  element.classList.add("is-arriving");
+}
+
+/** Lets the old text leave as a ghost next to the element. */
+function leave(element, source, isBack) {
+  // A ghost of an earlier change is still moving: it would only clutter.
+  for (const old of element.parentElement.querySelectorAll(".is-leaving")) {
+    old.remove();
+  }
+  const ghost = makeGhost(source, isBack);
+  element.after(ghost);
+  setTimeout(() => ghost.remove(), STEP_MS);
+}
+
+/** Replaces the content of a step: the old text leaves, the new arrives. */
+export function changeStep(element, update, isBack = false) {
+  leave(element, element, isBack);
+  update();
+  arrive(element, isBack);
 }
 
 /**
- * Lets the content come in. Without animation it only becomes visible again,
- * e.g. after the swipe back on iOS, which has already moved the page.
+ * The text of a step on a screen that has just been opened. The text of the
+ * previous screen, if there was one, leaves at the same time.
+ * @param {HTMLElement | null} from Text of the previous screen
+ * @param {boolean} isAnimated False after the swipe back on iOS, which has
+ *   already moved the page
  */
-export function slideIn(element, isBack = false, isAnimated = true) {
-  element.classList.remove("is-leaving", "is-arriving");
-  element.classList.toggle("is-back", isBack);
-  if (isAnimated) {
-    // Reading the width makes the browser apply the removal first, so the
-    // animation starts again even if it ran a moment ago.
-    void element.offsetWidth;
-    element.classList.add("is-arriving");
+export function enterStep(element, { from, isBack, isAnimated }) {
+  if (!isAnimated) {
+    element.classList.remove("is-arriving");
+    return;
   }
-}
-
-/** Replaces the content of a step: out, update, in. */
-export async function changeStep(element, update, isBack = false) {
-  await slideOut(element, isBack);
-  update();
-  slideIn(element, isBack);
+  if (from) {
+    leave(element, from, isBack);
+  }
+  arrive(element, isBack);
 }

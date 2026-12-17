@@ -50,7 +50,7 @@ Screens and flow:
 - `js/main.js`: entry point, connects the screens
 - `js/finder.js`: viewfinder, guides through one sighting
 - `js/chart.js`: result, its details card and the comparison with GPS
-- `js/transition.js`: step transitions, the text leaves to the left and the next comes in from the right
+- `js/transition.js`: step transitions, old and new text move together like pages
 - `js/guide.js`: explanation with interactive drawings
 - `js/accuracy-test.js`, `js/results.js`: accuracy test and its evaluation
 
@@ -138,9 +138,14 @@ accessibility) and one checker each:
 - **Result:** only "Near Trento, Italy" and the coordinates. Margin of error, sun height and direction, the time and
   the GPS position are in a "Details" card (`<dialog>`), which has its own history entry like the guide, so swiping
   back closes it. A rough result keeps its margin on screen, because there it matters most. The badges just say "Demo".
-- **Step transitions:** finding north, aiming, the result and the GPS comparison read as one movement. When the step
-  changes, its text leaves to the left (150 ms) and the next comes in from the right (280 ms); going back runs the
-  other way. `js/transition.js` only switches classes, the movement is a CSS keyframe animation.
+- **Step transitions:** finding north, aiming, the result and the GPS comparison read as one movement. A first version
+  let the old text fade out before the new one came in, which looked hesitant. Now both move together along one axis,
+  like pages ("shared axis" in Material Design, the push in iOS navigation): the old text leaves to the left, the new
+  one comes in from the right, going back the other way. They move a whole width in 450 ms on a curve that starts fast
+  and settles softly, label, title and hint 35 ms apart. The panel at the bottom stays in place between viewfinder and
+  result, only its text changes; the map or camera image fades in. A copy of the old text stays in the same grid cell
+  until it has left (`js/transition.js`), the movement itself is a CSS keyframe animation. With reduced motion, the
+  texts only cross-fade.
 
 ## Running the app
 

@@ -186,7 +186,7 @@ export class Finder {
    * Shows a step with its first instruction. Within the open viewfinder the
    * texts slide, so moving on (or back) is noticed without reading.
    */
-  async #showStep(number, text, detail = "") {
+  #showStep(number, text, detail = "") {
     const shown = this.#shownStep;
     this.#shownStep = number;
     const update = () => {
@@ -196,7 +196,7 @@ export class Finder {
     if (shown === null || shown === number) {
       update();
     } else {
-      await changeStep(this.#ui.finderMessage, update, number < shown);
+      changeStep(this.#ui.finderMessage, update, number < shown);
     }
   }
 
@@ -226,7 +226,7 @@ export class Finder {
     if (hasCompass) {
       ui.crosshair.classList.add("is-levelling");
       sensor.expectPose("flat");
-      await this.#showStep(
+      this.#showStep(
         1,
         this.#isFlat()
           ? "Finding north. Keep it flat."
@@ -290,7 +290,7 @@ export class Finder {
         : `${this.#north ? "North found. " : ""}Raise it and aim at the sun.`;
       if (isFirst) {
         isFirst = false;
-        await this.#showStep(2, text);
+        this.#showStep(2, text);
       } else {
         this.#setStatus(text);
       }

@@ -14,7 +14,7 @@ import { createDemoDevice } from "./demo.js";
 import { createDevice } from "./device.js";
 import { Finder } from "./finder.js";
 import { Guide } from "./guide.js";
-import { slideIn, slideOut } from "./transition.js";
+import { enterStep } from "./transition.js";
 
 /** Longest exit animation of the guide, in case it never reports its end. */
 const GUIDE_EXIT_MS = 400;
@@ -69,6 +69,7 @@ function getRejection({ altitude, jitter }) {
  */
 function show(screen, isAnimated = true, isBack = false) {
   const previous = current;
+  const from = ui[previous].querySelector(".controls__message");
   current = screen;
   ui[screen].classList.toggle("is-entering", isAnimated);
   ui.intro.hidden = screen !== "intro";
@@ -84,14 +85,14 @@ function show(screen, isAnimated = true, isBack = false) {
   } else {
     chart.hide();
   }
-  // The texts of the steps continue from screen to screen.
+  // The panel at the bottom stays, only its text moves on to the next step.
   const message = ui[screen].querySelector(".controls__message");
   if (message) {
-    slideIn(message, isBack, isAnimated);
+    enterStep(message, { from, isBack, isAnimated });
   }
 }
 
-async function handleReading(reading) {
+function handleReading(reading) {
   if (accuracyTest) {
     accuracyTest.add(reading);
     finder.next();
@@ -100,11 +101,6 @@ async function handleReading(reading) {
   const rejection = getRejection(reading);
   if (rejection) {
     finder.retry(rejection);
-    return;
-  }
-  // The instruction leaves like at every step, then the result comes in.
-  await slideOut(ui.finderMessage);
-  if (current !== "finder") {
     return;
   }
   // The viewfinder leaves no history entry behind: going back from the result
