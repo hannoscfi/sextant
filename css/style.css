@@ -37,10 +37,32 @@
   --map-fix: #b02a1c;
   --map-gps: #1b5fb8;
   --map-sun: #ffd34d;
+  --map-angle: rgb(255 211 77 / 35%);
+  --color-accent-wash: rgb(224 177 90 / 15%);
 
   --font-display: Georgia, "Times New Roman", serif;
-  --space: 1rem;
+  --leading-tight: 1.2;
+
+  /* Spacing scale. Every distance uses one of these steps. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 2rem;
+  --space: var(--space-4);
+  /* Roles: page margin, distance of round buttons from the edge, list
+     indent. Round buttons always sit at --edge, so they line up on every
+     screen. */
+  --gutter: var(--space-5);
+  --edge: var(--space-3);
+  --indent: 1.75rem;
+  --tool: 2.75rem;
+  --glyph: 1.5rem;
+
   --radius: 1rem;
+  --radius-s: calc(var(--radius) / 2);
+  --radius-pill: 999px;
 
   /* Motion: short and calm, only opacity and transform change. */
   --time-fast: 150ms;
@@ -85,6 +107,7 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
+  line-height: var(--leading-tight);
 }
 
 /* Shared elements */
@@ -95,9 +118,9 @@ h4 {
   place-content: center;
   width: 100%;
   min-height: 3.75rem;
-  padding: 0.75rem var(--space);
+  padding: var(--space-3) var(--space-4);
   border: 2px solid var(--color-accent);
-  border-radius: 2rem;
+  border-radius: var(--radius-pill);
   background: linear-gradient(var(--color-accent-light), var(--color-accent));
   color: var(--color-on-accent);
   font: inherit;
@@ -138,8 +161,8 @@ h4 {
 }
 
 .link {
-  min-height: 2.75rem;
-  padding: 0.5rem var(--space);
+  min-height: var(--tool);
+  padding: var(--space-2) var(--space-4);
   border: 0;
   background: none;
   color: var(--color-accent-light);
@@ -158,8 +181,8 @@ h4 {
 
 .tool {
   display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--tool);
+  height: var(--tool);
   padding: 0;
   place-items: center;
   border: 1px solid var(--color-accent);
@@ -184,27 +207,35 @@ h4 {
 }
 
 .tool svg {
-  width: 1.5rem;
+  width: var(--glyph);
   fill: none;
   stroke: currentcolor;
   stroke-linecap: round;
+  stroke-linejoin: round;
   stroke-width: 2;
 }
 
 .badge {
   width: fit-content;
-  padding: 0.125rem 0.75rem;
+  /* Slim on purpose, so it stays lighter than the buttons next to it. */
+  padding: 0.125rem var(--space-3);
   border: 1px solid var(--color-accent);
-  border-radius: 1rem;
+  border-radius: var(--radius-pill);
   color: var(--color-accent);
   font-size: 0.875rem;
 }
 
-.warning {
-  padding: 0.75rem var(--space);
+/* Note with a brass rule, as on the start screen and in the guide. */
+.note {
+  padding: var(--space-3) var(--space-4);
   border-left: 3px solid var(--color-accent);
   background: var(--color-surface);
   text-align: left;
+}
+
+/* The text starts where the text of the numbered steps above starts. */
+.warning {
+  padding-left: calc(var(--indent) - 3px);
 }
 
 .hint {
@@ -218,7 +249,7 @@ h4 {
 
 .steps {
   justify-self: stretch;
-  padding-left: 1.75rem;
+  padding-left: var(--indent);
   font-size: 1.125rem;
   text-align: left;
 }
@@ -236,13 +267,15 @@ h4 {
   flex-direction: column;
   gap: 1.5rem;
   align-items: center;
-  justify-content: space-evenly;
+  /* Centred as one group. Spread out, title and steps would drift apart on
+     tall screens. */
+  justify-content: center;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: max(1.25rem, env(safe-area-inset-top))
-    max(1.25rem, env(safe-area-inset-right))
-    max(1.25rem, env(safe-area-inset-bottom))
-    max(1.25rem, env(safe-area-inset-left));
+  padding: max(var(--gutter), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right))
+    max(var(--gutter), env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
   background:
     linear-gradient(var(--color-line) 1px, transparent 1px) 0 0 / 100% 5rem,
     linear-gradient(90deg, var(--color-line) 1px, transparent 1px) 50% 0 / 5rem
@@ -254,7 +287,7 @@ h4 {
 .intro__title,
 .intro__actions {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
   justify-items: center;
   width: 100%;
   max-width: 26rem;
@@ -276,8 +309,8 @@ h4 {
 
 .intro__help {
   position: absolute;
-  top: max(0.75rem, env(safe-area-inset-top));
-  right: max(0.75rem, env(safe-area-inset-right));
+  top: max(var(--edge), env(safe-area-inset-top));
+  right: max(var(--edge), env(safe-area-inset-right));
 }
 
 .intro__emblem {
@@ -354,10 +387,10 @@ h4 {
 
 .view__top {
   position: absolute;
-  top: max(0.75rem, env(safe-area-inset-top));
-  left: max(0.75rem, env(safe-area-inset-left));
+  top: max(var(--edge), env(safe-area-inset-top));
+  left: max(var(--edge), env(safe-area-inset-left));
   display: flex;
-  gap: 0.75rem;
+  gap: var(--edge);
   align-items: center;
 }
 
@@ -370,7 +403,7 @@ h4 {
   right: 0;
   bottom: 0;
   left: 0;
-  padding: 0.5rem 1.25rem;
+  padding: var(--space-2) var(--gutter);
   background: var(--color-background);
   text-align: center;
 }
@@ -417,7 +450,8 @@ h4 {
   top: 50%;
   left: 50%;
   width: auto;
-  height: min(17.5rem, 68%);
+  /* Leaves room for the top bar on short screens. */
+  height: min(17.5rem, 68%, 100% - 8rem);
   fill: none;
   transform: translate(-50%, -50%);
 }
@@ -601,9 +635,10 @@ h4 {
 .controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: var(--space-3);
   justify-items: center;
-  padding: 0.75rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+  padding: var(--space-3) var(--gutter)
+    max(var(--space-4), env(safe-area-inset-bottom));
   border-top: 3px solid var(--color-accent);
   text-align: center;
 }
@@ -624,13 +659,14 @@ h4 {
 .controls__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
-/* Buttons share a row as long as their texts fit. */
+/* Buttons share a row as long as their texts fit, all equally wide. */
 .controls__buttons .button {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   width: auto;
+  min-width: max-content;
 }
 
 /* With three buttons, the main action gets its own row. */
@@ -652,7 +688,7 @@ h4 {
 .instruction {
   font-family: var(--font-display);
   font-size: 1.375rem;
-  line-height: 1.25;
+  line-height: var(--leading-tight);
 }
 
 .result {
@@ -673,7 +709,7 @@ h4 {
   font-family: var(--font-display);
   font-size: 2rem;
   font-variant-numeric: tabular-nums lining-nums;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
 }
 
 .result__details {
@@ -685,7 +721,7 @@ h4 {
 .details {
   width: min(100% - 2rem, 32rem);
   max-height: calc(100dvh - 2rem);
-  padding: 1.25rem;
+  padding: var(--gutter);
   border: 1px solid var(--color-accent);
   border-radius: var(--radius);
   background: var(--color-background);
@@ -704,12 +740,12 @@ h4 {
 .facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .facts div {
-  padding: 0.75rem;
-  border-radius: calc(var(--radius) / 2);
+  padding: var(--space-3);
+  border-radius: var(--radius-s);
   background: var(--color-surface);
 }
 
@@ -724,7 +760,7 @@ h4 {
 }
 
 .details__list {
-  padding-left: 1.75rem;
+  padding-left: var(--indent);
   font-variant-numeric: tabular-nums;
 }
 
@@ -732,10 +768,17 @@ h4 {
 @media (orientation: landscape) and (max-height: 500px) {
   .intro {
     flex-direction: row;
+    padding-block: max(var(--edge), env(safe-area-inset-top))
+      max(var(--edge), env(safe-area-inset-bottom));
   }
 
+  /* Keeps the text clear of the round button in the corner, with the same
+     distance as between button and edge, also next to a notch. */
   .intro .steps {
-    padding-right: 3rem;
+    padding-right: calc(
+      max(var(--edge), env(safe-area-inset-right)) + var(--tool) +
+        var(--edge) - max(var(--gutter), env(safe-area-inset-right))
+    );
   }
 
   .screen {
@@ -750,34 +793,50 @@ h4 {
     right: env(safe-area-inset-right);
   }
 
+  /* The image starts next to the controls, not at the notch. */
+  .view__top {
+    left: var(--edge);
+  }
+
+  /* The image reaches the home indicator at the bottom. */
+  .view__notice {
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  }
+
   .controls {
     align-content: end;
     width: 36%;
-    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
     border-top: 0;
     border-right: 3px solid var(--color-accent);
   }
 
   /* The narrow column still has room for two buttons side by side. */
   .controls__buttons {
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .controls .button {
     min-height: 3rem;
-    padding: 0.5rem;
+    padding: var(--space-2);
   }
 }
 
 /* Small phone: the start button should be visible without scrolling. */
 @media (orientation: portrait) and (max-height: 700px) {
   .intro {
-    gap: 0.75rem;
-    padding-block: 0.75rem;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
   }
 
   .intro__emblem {
     width: 5.5rem;
+  }
+
+  /* Smaller buttons leave the image more room. */
+  .controls .button {
+    min-height: 3rem;
+    padding-block: var(--space-2);
   }
 
   .intro h1 {
@@ -789,6 +848,23 @@ h4 {
 @media (orientation: portrait) and (max-height: 600px) {
   .intro__emblem {
     display: none;
+  }
+
+  .intro,
+  .intro__title,
+  .intro__actions {
+    gap: var(--space-2);
+  }
+
+  .intro {
+    padding-block: var(--space-2);
+  }
+}
+
+/* Tall screen: a little more air between title and steps. */
+@media (min-height: 900px) {
+  .intro {
+    gap: 3rem;
   }
 }
 

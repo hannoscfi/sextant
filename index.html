@@ -26,7 +26,7 @@
         data-open-guide
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M8.5 9a3.5 3.5 0 1 1 5.3 3c-1.2.8-1.8 1.4-1.8 3M12 19v.01" />
+          <path d="M7.5 8.5a4.5 4.5 0 1 1 6.75 3.9Q12 13.7 12 16M12 20v.01" />
         </svg>
       </button>
       <header class="intro__title">
@@ -55,7 +55,7 @@
           <li data-app-only>See where on earth you are.</li>
           <li data-test-only hidden>Compare with the real sun.</li>
         </ol>
-        <p class="warning">
+        <p class="note warning">
           <strong>Never look directly at the sun.</strong> Look only at the
           screen, and point the camera at the sun just briefly.
         </p>
@@ -139,7 +139,7 @@
         <div class="view__top">
           <button id="leave" class="tool" type="button" aria-label="Back">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 5l-7 7l7 7" />
+              <path d="M15.5 4l-8 8l8 8" />
             </svg>
           </button>
           <p class="badge" data-demo-only hidden>Demo, moves by itself</p>
@@ -192,7 +192,7 @@
         <div class="view__top">
           <button id="leaveChart" class="tool" type="button" aria-label="Back">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 5l-7 7l7 7" />
+              <path d="M15.5 4l-8 8l8 8" />
             </svg>
           </button>
           <p class="badge" data-demo-only hidden>Demo, simulated data</p>
@@ -205,7 +205,7 @@
             data-open-guide
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8.5 9a3.5 3.5 0 1 1 5.3 3c-1.2.8-1.8 1.4-1.8 3M12 19v.01" />
+              <path d="M7.5 8.5a4.5 4.5 0 1 1 6.75 3.9Q12 13.7 12 16M12 20v.01" />
             </svg>
           </button>
           <button id="zoomIn" class="tool" type="button" aria-label="Zoom in">
@@ -226,16 +226,20 @@
             hidden
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="5" />
-              <path d="M12 2v5M12 17v5M2 12h5M17 12h5" />
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 4v4M12 16v4M4 12h4M16 12h4" />
             </svg>
           </button>
         </div>
-        <ul class="legend">
-          <li class="legend__line">Places with this sun height</li>
-          <li id="legendArea" class="legend__area">Margin of error</li>
-        </ul>
-        <p id="mapNotice" class="view__notice" role="status"></p>
+        <!-- One column at the bottom, so a notice pushes the legend up instead
+             of covering it. -->
+        <div class="view__bottom">
+          <ul class="legend">
+            <li class="legend__line">Places with this sun height</li>
+            <li id="legendArea" class="legend__area">Margin of error</li>
+          </ul>
+          <p id="mapNotice" class="view__notice" role="status"></p>
+        </div>
       </div>
 
       <section class="controls" aria-label="Result">
@@ -352,12 +356,12 @@
           <li>
             <h4>Distance</h4>
             <p>90° minus the height of the sun. One degree is 111 km.</p>
-            <p id="stepDistance" class="calculation__value"></p>
+            <p id="stepDistance" class="note calculation__value"></p>
           </li>
           <li>
             <h4>Centre of the circle</h4>
             <p>The time tells where on earth the sun is overhead.</p>
-            <p id="stepCentre" class="calculation__value"></p>
+            <p id="stepCentre" class="note calculation__value"></p>
           </li>
           <li>
             <h4>True direction</h4>
@@ -365,7 +369,7 @@
               Compasses point to magnetic north. A model of the magnetic field
               corrects that.
             </p>
-            <p id="stepDirection" class="calculation__value"></p>
+            <p id="stepDirection" class="note calculation__value"></p>
           </li>
           <li>
             <h4>Your position</h4>
@@ -416,7 +420,7 @@
               <var>h</var> height of the sun, <var>φ</var> your latitude,
               <var>δ</var> latitude where the sun is overhead
             </p>
-            <p id="stepPlace" class="calculation__value"></p>
+            <p id="stepPlace" class="note calculation__value"></p>
           </li>
         </ol>
       </section>

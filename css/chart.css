@@ -34,25 +34,40 @@
 
 .map-tools {
   position: absolute;
-  top: max(0.75rem, env(safe-area-inset-top));
-  right: max(0.75rem, env(safe-area-inset-right));
+  top: max(var(--edge), env(safe-area-inset-top));
+  right: max(var(--edge), env(safe-area-inset-right));
   display: grid;
-  gap: 0.5rem;
+  /* Denser than a row of buttons: a toolbar of four needs the height. */
+  gap: var(--space-2);
+}
+
+/* Legend and notice stack at the bottom, so a notice never hides the
+   legend. */
+.view__bottom {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.view__bottom .view__notice {
+  position: static;
+  align-self: stretch;
+  pointer-events: auto;
 }
 
 .legend {
-  position: absolute;
-  /* Both sides are set, so that a wrapped legend keeps its distance. */
-  right: 0.5rem;
-  bottom: 0.5rem;
-  left: 0.5rem;
   display: flex;
-  width: fit-content;
   flex-wrap: wrap;
-  gap: 0.125rem 0.875rem;
-  margin: 0;
-  padding: 0.25rem 0.75rem;
-  border-radius: calc(var(--radius) / 2);
+  gap: 0.125rem var(--space-3);
+  /* Same distance from the edge as the back button above it. */
+  margin: 0 var(--edge) var(--edge);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-s);
   background: var(--color-outline);
   font-size: 0.8125rem;
   list-style: none;
@@ -62,7 +77,7 @@
 
 .legend li:not([hidden]) {
   display: flex;
-  gap: 0.375rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -89,4 +104,19 @@
   height: 0.75rem;
   border-radius: 50%;
   background: radial-gradient(var(--map-area-mixed), var(--map-land));
+}
+
+/* Short phone: a wrapped legend would reach under the column of tools. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .legend {
+    margin-right: calc(2 * var(--edge) + var(--tool));
+  }
+}
+
+/* Phone in landscape: the globe reaches the home indicator. */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* A notice below already keeps the distance to the home indicator. */
+  .legend:has(+ .view__notice:empty) {
+    margin-bottom: max(var(--edge), env(safe-area-inset-bottom));
+  }
 }

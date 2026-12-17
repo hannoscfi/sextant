@@ -118,6 +118,18 @@ consistency. It led to these changes:
 - **Texts:** one name per thing (the crosshair is the "ring", the line on the map the "circle"), and every error says
   what happened and what to do.
 
+A third pass on 17 Dec 2026 measured spacing on five screen sizes, with four auditing agents and one checker each. The
+guide's close button sat 8 px further from the edge than the "?" it replaces, and its "?" icon looked smaller. Fixes:
+
+- **Spacing tokens** in `:root` of `css/style.css`: a scale `--space-1` to `--space-6` (4 to 32 px) and roles for it:
+  `--gutter` (page margin, 20 px), `--edge` (round buttons and map overlays, 12 px from the edge), `--indent` (lists),
+  `--tool` and `--glyph` (button and icon size). Every round button now sits at `--edge`, on every screen.
+- **Icons** are drawn in the same 16 px area with round joins, so "?", X, back, plus and "fit" look equally heavy.
+- **Alignment:** the warning text starts where the numbered steps start, all lists use one indent, the drawing in the
+  calculation is centred like the other figures, buttons in a row are equally wide.
+- **Small screens:** a map notice pushes the legend up instead of covering it, the legend stays clear of the map tools,
+  buttons are 48 px high on short phones, and the start screen sits as one centred group on tablets.
+
 ## Running the app
 
 ```bash
