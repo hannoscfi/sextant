@@ -42,8 +42,11 @@ const LOCATION_ERRORS = {
   3: "No GPS signal yet. Try again, ideally outside.",
 };
 
-/** How long the whole globe is shown before flying to the position. */
-const OVERVIEW_MS = 2200;
+/**
+ * The globe starts centred on the position and zooms in at once. The short
+ * wait only lets the screen fade in, so the flight is seen from its start.
+ */
+const FLIGHT_DELAY_MS = 300;
 
 export class Chart {
   #ui;
@@ -146,7 +149,7 @@ export class Chart {
       if (session === this.#session && isUntouched && this.#places.length > 0) {
         this.#fitView();
       }
-    }, OVERVIEW_MS);
+    }, FLIGHT_DELAY_MS);
   }
 
   get hasSighting() {

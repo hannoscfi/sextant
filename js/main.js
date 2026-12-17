@@ -165,6 +165,17 @@ function showLastResult() {
   show("chart");
 }
 
+/**
+ * Loads the app without the simulated phone, keeping other parameters such
+ * as ?test. Replaces the entry, so back does not return into the demo.
+ */
+function leaveDemo() {
+  const address = new URLSearchParams(parameters);
+  address.delete("demo");
+  const query = address.toString();
+  window.location.replace(query ? `./?${query}` : "./");
+}
+
 function openGuide() {
   window.history.pushState({ ...window.history.state, guide: true }, "");
   ui.guide.classList.remove("is-closing");
@@ -211,6 +222,12 @@ async function handleHistory({ state, hasUAVisualTransition }) {
     screen = "intro";
   }
   if (screen === current) {
+    return;
+  }
+  // The demo has no start screen of its own: back leads to the real one.
+  // Closing the guide on a start screen opened with ?demo stays there.
+  if (screen === "intro" && isDemo) {
+    leaveDemo();
     return;
   }
   if (screen === "finder") {

@@ -2,7 +2,8 @@
    They follow Apple's system colours (HIG: Color, Dark Mode). light-dark()
    picks the first value in light mode and the second in dark mode, so one
    list serves both. Which one applies is set by color-scheme: the system
-   setting everywhere, always dark in the viewfinder (.screen--camera). */
+   setting, on every screen. Only the instrument over the camera image keeps
+   its colours, as the image itself does not change. */
 :root {
   --color-background: light-dark(#ffffff, #000000);
   /* Cards on the background, and the background of the views. */
@@ -46,13 +47,16 @@
 
   /* Globe (js/map.js) and the drawings of the guide. Apple Maps colours:
      blue sea, pale land, labels with a halo in the colour of the ground. */
-  --map-space: light-dark(#e9eef4, #000000);
+  /* Space is black with white stars in both modes, as in a photo of the
+     earth. Rim and glow are set against it, so they do not change either. */
+  --map-space: #000000;
+  --map-star: #ffffff;
   --map-sea: light-dark(#a6d4f7, #1d3a55);
   --map-sea-deep: light-dark(#72b4e8, #0e1e2e);
   --map-grid: light-dark(rgb(255 255 255 / 45%), rgb(255 255 255 / 12%));
   --map-grid-land: light-dark(rgb(60 60 67 / 12%), rgb(255 255 255 / 10%));
-  --map-rim: light-dark(rgb(0 64 128 / 25%), rgb(255 255 255 / 25%));
-  --map-glow: light-dark(rgb(0 122 255 / 18%), rgb(100 170 255 / 28%));
+  --map-rim: rgb(255 255 255 / 25%);
+  --map-glow: rgb(100 170 255 / 28%);
   --map-land: light-dark(#f7f4ec, #3a3a3c);
   --map-coast: light-dark(#a9b9c6, #5e6b78);
   --map-border: light-dark(rgb(142 142 147 / 70%), rgb(174 174 178 / 45%));
@@ -481,15 +485,6 @@ h4 {
 
 /* Finder and chart: image and controls share the whole screen.
    They never overlap, so the crosshair always stays visible. */
-
-/* The viewfinder is always dark, like the iOS camera: a bright panel next
-   to the sky would dazzle, and the white instrument needs a dark frame. */
-.screen--camera {
-  color-scheme: dark;
-  /* Declared again: an inherited colour was already resolved to light mode
-     where it was declared, on the body. */
-  color: var(--color-text);
-}
 
 .screen {
   position: fixed;

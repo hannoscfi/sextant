@@ -29,7 +29,8 @@ export class AltitudeScale {
   constructor(canvas) {
     this.#canvas = canvas;
     this.#context = canvas.getContext("2d");
-    // The viewfinder is always dark, so the colours never change.
+    // Instrument colours are the same in light and dark mode, because the
+    // camera image behind them does not change either.
     this.#colors = readColors(canvas, "color", COLOR_ROLES);
     new ResizeObserver(() => this.#resize()).observe(canvas);
     this.#resize();

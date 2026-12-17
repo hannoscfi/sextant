@@ -118,8 +118,11 @@
   max-width: 24rem;
 }
 
+/* Black space with stars, like the globe of the result. */
 .figure__globe {
   max-width: 18rem;
+  border-radius: var(--radius-s);
+  background: var(--map-space);
   /* Higher than the globe, so that a pin at its edge is not cut off. */
   aspect-ratio: 4 / 5;
 }

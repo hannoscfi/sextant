@@ -39,7 +39,7 @@ sighting, and a short history of the sextant.
 | `<dialog>`, SVG, MathML | Guide with interactive drawings and formula |
 | Pointer Events | Turning and zooming the globe with one or two fingers |
 | History API | The back button leads to the previous screen instead of leaving the page |
-| `prefers-color-scheme`, `light-dark()` | Light and dark mode after the system setting, the viewfinder always dark |
+| `prefers-color-scheme`, `light-dark()` | Light and dark mode after the system setting, on every screen |
 
 All data stays in the browser. There is no server and there are no external libraries.
 
@@ -156,9 +156,10 @@ way to a clean look after Apple's Human Interface Guidelines (pages Color, Dark 
 Accessibility). The trigger: the round buttons on the map were hard to see against the globe.
 
 - **Light and dark** follow the system setting. All colours are roles in `:root` of `css/style.css`, each written once
-  as `light-dark(light, dark)`. `color-scheme: light dark` lets the browser pick, and the viewfinder sets
-  `color-scheme: dark`, because a bright panel next to the sky would dazzle, as in the iOS camera. Only CSS resolves
-  `light-dark()`, so the canvas drawings read their colours through `js/colors.js` and redraw when the system switches.
+  as `light-dark(light, dark)`. `color-scheme: light dark` lets the browser pick, on every screen. (A first version
+  kept the viewfinder dark like the iOS camera; on the owner's request it now follows the system too.) Only CSS
+  resolves `light-dark()`, so the canvas drawings read their colours through `js/colors.js` and redraw when the system
+  switches.
 - **Colours** are Apple's system colours: white or black background, grey cards, system blue for actions. The blue is a
   little darker than Apple's (`#0071EC`), because white text on `#007AFF` only reaches 4.0:1. Secondary text is
   `#6C6C70` instead of Apple's grey for the same reason.
@@ -168,7 +169,9 @@ Accessibility). The trigger: the round buttons on the map were hard to see again
 - **Instrument:** crosshair, compass rose and degree scale are white with dark edges like the guides of the iOS camera;
   yellow marks pointers and the index, red marks north as in Apple's compass. The degree scale looks like the zoom dial
   of the camera: white numbers on a band of 60 % black, which keeps 4.5:1 even over a white sky.
-- **Globe** in Apple Maps colours: blue sea, pale land, labels with a halo in the colour of the ground. The circle is
+- **Globe** in Apple Maps colours: blue sea, pale land, labels with a halo in the colour of the ground. Space around
+  it is black with small white stars in both modes, as in a photo of the earth. The stars are drawn on the canvas
+  from a fixed seed, so they never flicker, and repeat in tiles of 480 px, so resizing never moves them. The circle is
   dark orange on the light map and yellow on the dark one, at least 3:1 against sea and land.
 - **Type:** the system font (San Francisco on Apple devices) throughout. Weight and size carry the hierarchy.
 
@@ -193,6 +196,11 @@ Designing for iOS, iPadOS and macOS) and the owner's wishes for the start screen
 - **Button labels** in title case, as in Apple's apps: "Aim Again", "Other Place", "Show My Last Result".
 - **Keyboard on a laptop:** Escape leaves the viewfinder and the result like the back button (Designing for macOS:
   support keyboard shortcuts). Open dialogs close first.
+- **Leaving the demo:** back from the demo's viewfinder or result loads the real start screen (`./`) in place of the
+  demo's own, which looked the same but still needed "Exit Demo". The entry is replaced, so back never returns into
+  the demo.
+- **Straight to the position:** the result starts with the globe centred on the calculated position and zooms in
+  right away (after 300 ms, once the screen has faded in), instead of showing the whole globe for 2.2 s first.
 - **Laptops** have no touch screen. There the app says at once that motion sensors are missing, instead of Safari
   reporting a refusal that sends people looking for a setting.
 

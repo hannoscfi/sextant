@@ -51,8 +51,13 @@ const LABEL = {
 const AREA_LAYERS = Array.from({ length: 12 }, (_, index) => 1 - index / 12);
 /** The glow around the globe reaches this far, in globe radii. */
 const GLOW = 1.08;
+/** Stars repeat in tiles of this size in CSS pixels. Resizing the screen
+ * reveals more of them, but never moves one. */
+const STAR_TILE = 480;
+const STARS = createStars(110);
 /** Colour roles of the map, --map-... in css/style.css. */
 const COLOR_ROLES = [
+  "star",
   "sea",
   "sea-deep",
   "grid",
@@ -74,6 +79,24 @@ const COLOR_ROLES = [
   "gps",
   "on-pin",
 ];
+
+/**
+ * Places stars at random in one tile. The seed is fixed (Park-Miller
+ * generator), so the sky is the same on every visit and never flickers.
+ */
+function createStars(count) {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  return Array.from({ length: count }, () => ({
+    x: random() * STAR_TILE,
+    y: random() * STAR_TILE,
+    radius: 0.5 + random() * 0.8,
+    alpha: 0.45 + random() * 0.55,
+  }));
+}
 
 /** Boxes are given as left, top, right, bottom. */
 const isOverlapping = (a, b) =>
@@ -389,6 +412,7 @@ export class GlobeMap {
     const colors = this.#colors;
 
     context.clearRect(0, 0, this.#width, this.#height);
+    this.#drawStars();
     context.save();
     // From here on the centre of the globe is the origin.
     context.translate(this.#width / 2, this.#height / 2);
@@ -466,6 +490,30 @@ export class GlobeMap {
       this.#drawCities(project, [], [], []);
     }
     context.restore();
+  }
+
+  /**
+   * Small white stars, fixed on the screen while the globe turns, as in a
+   * photo. They lie behind the globe, which covers them.
+   */
+  #drawStars() {
+    const context = this.#context;
+    // Zoomed in, the globe covers every corner.
+    if (this.#radius >= Math.hypot(this.#width, this.#height) / 2) {
+      return;
+    }
+    context.fillStyle = this.#colors.star;
+    for (let left = 0; left < this.#width; left += STAR_TILE) {
+      for (let top = 0; top < this.#height; top += STAR_TILE) {
+        for (const { x, y, radius, alpha } of STARS) {
+          context.globalAlpha = alpha;
+          context.beginPath();
+          context.arc(left + x, top + y, radius, 0, 2 * Math.PI);
+          context.fill();
+        }
+      }
+    }
+    context.globalAlpha = 1;
   }
 
   /** Share from 0 to 1 of the short arrival of the real location. */
